@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RehabFloor — Interactive Therapy System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg:       #070810;
+  --s1:       #0e0f1a;
+  --s2:       #151624;
+  --s3:       #1e1f30;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.13);
+  --cyan:     #00d4ff;
+  --violet:   #7c5cfc;
+  --emerald:  #00c48c;
+  --amber:    #ffb020;
+  --rose:     #ff4d6d;
+  --text:     #dde1f0;
+  --text2:    #7a7f9a;
+  --text3:    #4a4f68;
+  --r-sm:     8px;
+  --r-md:     14px;
+  --r-lg:     20px;
+  --r-xl:     28px;
+  --shadow:   0 2px 24px rgba(0,0,0,0.4);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+}
+
+/* ══ SIDEBAR ══ */
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--s1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  z-index: 10;
+}
+
+.logo {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.logo-mark {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--cyan);
+  letter-spacing: 3px;
+  margin-bottom: 4px;
+}
+.logo-name {
+  font-size: 20px;
+  font-weight: 700;
+  background: linear-gradient(120deg, #fff 20%, var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-section {
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+.nav-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  color: var(--text2);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+}
+.nav-item:hover { background: var(--s2); color: var(--text); }
+.nav-item.active { background: var(--s2); color: var(--cyan); border-color: rgba(0,212,255,0.15); }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px 0;
+  border-top: 1px solid var(--border);
+}
+.server-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+}
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--rose);
+  transition: background 0.3s;
+}
+.status-dot.connected { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+
+/* ══ MAIN CONTENT ══ */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ══ VIEWS ══ */
+.view {
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px;
+}
+.view.active { display: block; }
+
+/* ══ GAME VIEW — special, no padding ══ */
+#view-game {
+  padding: 0;
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+}
+#view-game.active { display: flex; }
+
+/* ═══════════════════════════════════════
+   DASHBOARD VIEW
+═══════════════════════════════════════ */
+.page-header {
+  margin-bottom: 28px;
+}
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.page-sub {
+  font-size: 14px;
+  color: var(--text2);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+.stat-card.cyan::before   { background: var(--cyan); }
+.stat-card.violet::before { background: var(--violet); }
+.stat-card.emerald::before{ background: var(--emerald); }
+.stat-card.amber::before  { background: var(--amber); }
+
+.stat-label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-value.cyan   { color: var(--cyan); }
+.stat-value.violet { color: var(--violet); }
+.stat-value.emerald{ color: var(--emerald); }
+.stat-value.amber  { color: var(--amber); }
+.stat-sub { font-size: 12px; color: var(--text3); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.three-col { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+.card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-bottom: 16px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title-badge {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+}
+
+/* Recent patients list */
+.patient-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.patient-row:last-child { border-bottom: none; }
+.patient-row:hover { padding-left: 4px; }
+
+.avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.avatar.cyan   { background: rgba(0,212,255,0.15); color: var(--cyan); }
+.avatar.violet { background: rgba(124,92,252,0.15); color: var(--violet); }
+.avatar.emerald{ background: rgba(0,196,140,0.15); color: var(--emerald); }
+.avatar.amber  { background: rgba(255,176,32,0.15); color: var(--amber); }
+
+.pr-name  { font-size: 14px; font-weight: 500; flex: 1; }
+.pr-cond  { font-size: 12px; color: var(--text2); }
+.pr-badge {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  padding: 3px 8px;
+  border-radius: 100px;
+  background: var(--s3);
+  color: var(--text2);
+}
+
+/* ═══════════════════════════════════════
+   PATIENTS VIEW
+═══════════════════════════════════════ */
+.toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 10px 16px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--cyan); }
+.search-input::placeholder { color: var(--text3); }
+
+.btn {
+  padding: 10px 20px;
+  border-radius: var(--r-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+}
+.btn-primary {
+  background: var(--cyan);
+  color: #000;
+}
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-secondary {
+  background: var(--s2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { border-color: var(--border2); }
+.btn-danger { background: rgba(255,77,109,0.15); color: var(--rose); border: 1px solid rgba(255,77,109,0.3); }
+.btn-danger:hover { background: rgba(255,77,109,0.25); }
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+.btn-violet { background: var(--violet); color: #fff; }
+.btn-violet:hover { filter: brightness(1.1); }
+
+.patients-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.patient-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.patient-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+.pc-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.pc-info { flex: 1; }
+.pc-name { font-size: 16px; font-weight: 600; }
+.pc-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+.pc-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pc-stat {
+  background: var(--s2);
+  border-radius: var(--r-sm);
+  padding: 8px;
+  text-align: center;
+}
+.pc-stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  color: var(--cyan);
+}
+.pc-stat-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+.pc-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.condition-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 100px;
+  background: rgba(124,92,252,0.15);
+  color: #a78bfa;
+  font-family: 'DM Mono', monospace;
+  margin-top: 4px;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 80px 40px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-title { font-size: 18px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+.empty-sub { font-size: 14px; margin-bottom: 24px; }
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(7,8,16,0.85);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal {
+  background: var(--s1);
+  border: 1px solid var(--border2);
+  border-radius: var(--r-xl);
+  padding: 32px;
+  width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn {
+  from { opacity:0; transform: scale(0.95) translateY(10px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--text2);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 6px;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--cyan); }
+.form-select option { background: var(--s2); }
+.form-textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+/* ═══════════════════════════════════════
+   PATIENT DETAIL VIEW
+═══════════════════════════════════════ */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text2);
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: color 0.15s;
+}
+.back-btn:hover { color: var(--cyan); }
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.detail-avatar {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 700; flex-shrink: 0;
+  background: rgba(0,212,255,0.15); color: var(--cyan);
+}
+.detail-info { flex: 1; }
+.detail-name { font-size: 24px; font-weight: 700; }
+.detail-meta { font-size: 14px; color: var(--text2); margin-top: 4px; }
+.detail-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+.progress-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chart-wrap {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 10px;
+  max-height: 150px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.chart-wrap canvas {
+  max-height: 108px !important;
+  width: 100% !important;
+  height: 100px !important;
+  flex-shrink: 0;
+}
+
+/* Session table */
+.session-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.session-table th {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+.session-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+}
+.session-table tr:last-child td { border-bottom: none; }
+.session-table tr:hover td { background: var(--s2); }
+
+.acc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.acc-track {
+  flex: 1;
+  height: 4px;
+  background: var(--s3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.acc-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--emerald);
+  transition: width 0.5s;
+}
+
+.improvement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  padding: 4px 10px;
+  border-radius: 100px;
+}
+.improvement-badge.positive { background: rgba(0,196,140,0.15); color: var(--emerald); }
+.improvement-badge.negative { background: rgba(255,77,109,0.15); color: var(--rose); }
+.improvement-badge.neutral  { background: var(--s3); color: var(--text3); }
+
+/* ═══════════════════════════════════════
+   GAME SELECT VIEW
+═══════════════════════════════════════ */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.game-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 28px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.game-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.game-card.gait::after   { background: var(--cyan); }
+.game-card.balance::after{ background: var(--violet); }
+.game-card.coord::after  { background: var(--emerald); }
+.game-card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: var(--shadow); }
+.game-card:hover::after { opacity: 1; }
+.game-card.selected {
+  border-color: var(--cyan);
+  background: rgba(0,212,255,0.05);
+}
+.game-card.selected::after { opacity: 1; }
+.game-icon { font-size: 44px; margin-bottom: 16px; display: block; }
+.game-name { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+.game-desc { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 16px; }
+.game-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  padding: 4px 10px;
+  border-radius: 100px;
+  letter-spacing: 1px;
+}
+.badge-cyan    { background: rgba(0,212,255,0.12); color: var(--cyan); }
+.badge-violet  { background: rgba(124,92,252,0.12); color: #a78bfa; }
+.badge-emerald { background: rgba(0,196,140,0.12); color: var(--emerald); }
+
+.select-patient-bar {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 20px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.spb-label { font-size: 14px; color: var(--text2); flex: 1; }
+.patient-select-dropdown {
+  background: var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 14px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  outline: none;
+  min-width: 200px;
+}
+.patient-select-dropdown option { background: var(--s2); }
+
+.start-game-section {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* ═══════════════════════════════════════
+   GAME SCREEN
+═══════════════════════════════════════ */
+.game-hud {
+  height: 56px;
+  background: rgba(7,8,16,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 20px;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.hud-name {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  min-width: 160px;
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 60px;
+}
+.hud-lbl {
+  font-size: 9px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+}
+.hud-val {
+  font-size: 20px;
+  font-weight: 700;
+  font-family: 'DM Mono', monospace;
+  line-height: 1.1;
+}
+.hud-val.c { color: var(--cyan); }
+.hud-val.e { color: var(--emerald); }
+.hud-val.a { color: var(--amber); }
+.hud-val.v { color: var(--violet); }
+
+.hud-sep { width: 1px; height: 30px; background: var(--border); }
+.hud-spacer { flex: 1; }
+
+.hud-progress {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hud-prog-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+}
+.hud-prog-track {
+  height: 4px;
+  background: var(--s3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hud-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  border-radius: 2px;
+  transition: width 0.5s;
+}
+
+.hud-pose-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+  background: var(--s2);
+  padding: 4px 10px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+}
+
+.game-canvas-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Webcam PIP */
+.cam-pip {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: 200px;
+  height: 150px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border2);
+  z-index: 10;
+  box-shadow: var(--shadow);
+}
+#gameVideo {
+  width:100%; height:100%;
+  object-fit:cover;
+  transform:scaleX(-1);
+  display:block;
+}
+#poseCanvas {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  transform:scaleX(-1);
+}
+.pip-label {
+  position:absolute;
+  top:6px; left:8px;
+  font-size:9px;
+  font-family:'DM Mono',monospace;
+  color:var(--cyan);
+  background:rgba(0,0,0,0.6);
+  padding:2px 6px;
+  border-radius:4px;
+  letter-spacing:1px;
+}
+.pose-quality {
+  position:absolute;
+  bottom:6px; left:8px;
+  font-size:9px;
+  font-family:'DM Mono',monospace;
+  color:var(--emerald);
+  background:rgba(0,0,0,0.6);
+  padding:2px 6px;
+  border-radius:4px;
+}
+
+/* Game overlays */
+#gameOverlay {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:rgba(7,8,16,0.88);
+  backdrop-filter:blur(10px);
+  z-index:30;
+}
+.overlay-num {
+  font-size:130px;
+  font-weight:700;
+  font-family:'DM Mono',monospace;
+  color:var(--cyan);
+  line-height:1;
+  text-shadow:0 0 80px rgba(0,212,255,0.4);
+}
+.overlay-text {
+  font-size:18px;
+  color:var(--text2);
+  margin-top:12px;
+  text-align:center;
+}
+.overlay-sub {
+  font-size:13px;
+  color:var(--text3);
+  margin-top:6px;
+}
+
+/* Motion cursor */
+#motionCursor {
+  position:absolute;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  z-index:15;
+  transition:left 0.04s linear, top 0.04s linear;
+}
+
+/* Floating score popup */
+.score-pop {
+  position:absolute;
+  font-family:'DM Mono',monospace;
+  font-weight:700;
+  font-size:22px;
+  pointer-events:none;
+  z-index:25;
+  animation:popUp 0.9s ease forwards;
+}
+@keyframes popUp {
+  0%   {opacity:1;transform:translateY(0) scale(1);}
+  100% {opacity:0;transform:translateY(-70px) scale(1.2);}
+}
+
+/* Full screen hint */
+.fs-hint {
+  position:absolute;
+  bottom:20px; left:20px;
+  font-size:11px;
+  font-family:'DM Mono',monospace;
+  color:var(--text3);
+  background:rgba(0,0,0,0.5);
+  padding:6px 12px;
+  border-radius:8px;
+  z-index:10;
+  cursor:pointer;
+  border:1px solid var(--border);
+  transition:all 0.2s;
+}
+.fs-hint:hover{color:var(--cyan);border-color:rgba(0,212,255,0.3);}
+
+/* Difficulty badge */
+.diff-badge {
+  position:absolute;
+  top:66px; right:228px;
+  font-size:10px;
+  font-family:'DM Mono',monospace;
+  color:var(--amber);
+  background:rgba(255,176,32,0.1);
+  border:1px solid rgba(255,176,32,0.25);
+  padding:3px 10px;
+  border-radius:100px;
+  z-index:10;
+}
+
+/* ═══════════════════════════════════════
+   RESULT MODAL
+═══════════════════════════════════════ */
+.result-modal {
+  max-width: 540px;
+  width: 540px;
+}
+.result-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.result-emoji { font-size: 52px; display:block; margin-bottom:8px; }
+.result-title { font-size: 26px; font-weight:700; }
+.result-sub { font-size:14px; color:var(--text2); margin-top:4px; }
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.rs-card {
+  background: var(--s2);
+  border-radius: var(--r-sm);
+  padding: 14px;
+  text-align:center;
+}
+.rs-val {
+  font-size:28px;
+  font-weight:700;
+  font-family:'DM Mono',monospace;
+  color:var(--cyan);
+}
+.rs-lbl { font-size:11px; color:var(--text3); margin-top:2px; }
+
+.result-metrics {
+  background:var(--s2);
+  border-radius:var(--r-sm);
+  padding:16px;
+  margin-bottom:20px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.rm-item {}
+.rm-label { font-size:11px; color:var(--text3); font-family:'DM Mono',monospace; margin-bottom:4px; }
+.rm-val { font-size:18px; font-weight:600; }
+.rm-val.emerald { color:var(--emerald); }
+.rm-val.violet  { color:#a78bfa; }
+
+.notes-input {
+  width:100%;
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  padding:10px 14px;
+  color:var(--text);
+  font-family:'DM Sans',monospace;
+  font-size:13px;
+  outline:none;
+  resize:vertical;
+  min-height:60px;
+  margin-bottom:16px;
+}
+.notes-input:focus{border-color:var(--cyan);}
+
+/* ═══════════════════════════════════════
+   SETUP VIEW
+═══════════════════════════════════════ */
+.setup-layout {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:24px;
+  max-width:900px;
+}
+.cam-preview {
+  position:relative;
+  border-radius:var(--r-md);
+  overflow:hidden;
+  border:1px solid var(--border);
+  aspect-ratio:4/3;
+  background:var(--s2);
+}
+#setupVideo {
+  width:100%;height:100%;
+  object-fit:cover;
+  transform:scaleX(-1);
+  display:block;
+}
+.cam-overlay-msg {
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:8px;
+  background:rgba(14,15,26,0.8);
+  font-size:14px;color:var(--text2);
+}
+.cam-status-bar {
+  position:absolute;
+  top:10px;left:10px;
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;font-family:'DM Mono',monospace;
+  background:rgba(0,0,0,0.65);
+  padding:4px 10px;border-radius:100px;
+}
+.sdot {width:6px;height:6px;border-radius:50%;background:var(--rose);}
+.sdot.on{background:var(--emerald);box-shadow:0 0 6px var(--emerald);}
+
+.setup-info-card {
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:var(--r-md);
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.info-item {
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+}
+.info-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+.info-text{}
+.info-title{font-size:14px;font-weight:600;margin-bottom:2px;}
+.info-desc{font-size:13px;color:var(--text2);line-height:1.5;}
+
+.mode-toggle {
+  display:flex;
+  gap:8px;
+  margin-bottom:16px;
+}
+.mode-btn {
+  flex:1;
+  padding:10px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--border);
+  background:var(--s2);
+  color:var(--text2);
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;
+  cursor:pointer;
+  transition:all 0.15s;
+  text-align:center;
+}
+.mode-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,0.05);}
+
+/* ═══════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════ */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--s3);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.fade-in{animation:fadeIn 0.3s ease;}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════ SIDEBAR ════════════════════ -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">REHABFLOOR</div>
+    <div class="logo-name">RehabFloor</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">MAIN</div>
+    <div class="nav-item active" onclick="showView('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('patients')">
+      <span class="nav-icon">◉</span> Patients
+    </div>
+    <div class="nav-item" onclick="showView('play')">
+      <span class="nav-icon">▷</span> Play Game
+    </div>
+  </div>
+
+  <div class="nav-section" style="margin-top:8px;">
+    <div class="nav-label">SYSTEM</div>
+    <div class="nav-item" onclick="showView('setup')">
+      <span class="nav-icon">⊙</span> Camera Setup
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="server-status">
+      <div class="status-dot" id="serverDot"></div>
+      <span id="serverLabel">Python server offline</span>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px;font-family:'DM Mono',monospace;">
+      Webcam mode active
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ MAIN ════════════════════ -->
+<div class="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div id="view-dashboard" class="view active">
+    <div class="page-header fade-in">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Overview of all therapy sessions</div>
+    </div>
+
+    <div class="stat-grid fade-in">
+      <div class="stat-card cyan">
+        <div class="stat-label">TOTAL PATIENTS</div>
+        <div class="stat-value cyan" id="dash-patients">0</div>
+        <div class="stat-sub">registered</div>
+      </div>
+      <div class="stat-card violet">
+        <div class="stat-label">TOTAL SESSIONS</div>
+        <div class="stat-value violet" id="dash-sessions">0</div>
+        <div class="stat-sub">completed</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-label">AVG ACCURACY</div>
+        <div class="stat-value emerald" id="dash-accuracy">—</div>
+        <div class="stat-sub">across all sessions</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">AVG GAIT SCORE</div>
+        <div class="stat-value amber" id="dash-gait">—</div>
+        <div class="stat-sub">movement quality</div>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <div class="card">
+        <div class="card-title">
+          Recent Patients
+          <span class="card-title-badge" onclick="showView('patients')" style="cursor:pointer;color:var(--cyan);">View all →</span>
+        </div>
+        <div id="dash-patient-list">
+          <div class="empty-state" style="padding:40px 0;">
+            <div class="empty-icon">👤</div>
+            <div class="empty-sub" style="font-size:13px;">No patients yet</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Start</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button class="btn btn-primary" onclick="showView('patients')">+ Add Patient</button>
+          <button class="btn btn-violet" onclick="showView('play')">▷ Start Session</button>
+          <button class="btn btn-secondary" onclick="showView('setup')">⊙ Camera Setup</button>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:8px;">DETECTION MODE</div>
+          <div class="mode-toggle">
+            <div class="mode-btn active" id="modeWebcam" onclick="setMode('webcam')">📷 Webcam</div>
+            <div class="mode-btn" id="modePython" onclick="setMode('python')">🐍 MediaPipe</div>
+          </div>
+          <div id="modeDesc" style="font-size:12px;color:var(--text3);line-height:1.5;">
+            Motion detection via webcam pixel analysis. Works without Python server.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PATIENTS LIST ── -->
+  <div id="view-patients" class="view">
+    <div class="page-header">
+      <div class="page-title">Patients</div>
+      <div class="page-sub">Manage patient profiles and session history</div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search-input" type="text" id="patientSearch" placeholder="Search patients..." oninput="renderPatients()">
+      <button class="btn btn-primary" onclick="openAddPatient()">+ New Patient</button>
+    </div>
+
+    <div id="patients-grid" class="patients-grid">
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="empty-icon">🏥</div>
+        <div class="empty-title">No patients registered</div>
+        <div class="empty-sub">Add your first patient to get started</div>
+        <button class="btn btn-primary" onclick="openAddPatient()">+ Add Patient</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PATIENT DETAIL ── -->
+  <div id="view-patient-detail" class="view">
+    <div class="back-btn" onclick="showView('patients')">← Back to patients</div>
+    <div id="patient-detail-content"></div>
+  </div>
+
+  <!-- ── PLAY / GAME SELECT ── -->
+  <div id="view-play" class="view">
+    <div class="page-header">
+      <div class="page-title">Start Session</div>
+      <div class="page-sub">Select a patient and therapy game</div>
+    </div>
+
+    <div class="select-patient-bar">
+      <span class="spb-label">👤 Select patient for this session</span>
+      <select class="patient-select-dropdown" id="sessionPatient">
+        <option value="">— No patient (demo mode) —</option>
+      </select>
+    </div>
+
+    <div class="game-grid">
+      <div class="game-card gait" onclick="selectGame('footprint')" id="gc-footprint">
+        <span class="game-icon">👣</span>
+        <div class="game-name">Footprint Follow</div>
+        <div class="game-desc">Glowing footprints appear on the floor in sequence. Step on each one to score. Trains gait rhythm and walking pattern.</div>
+        <span class="game-badge badge-cyan">GAIT TRAINING</span>
+      </div>
+      <div class="game-card balance" onclick="selectGame('bubble')" id="gc-bubble">
+        <span class="game-icon">🫧</span>
+        <div class="game-name">Bubble Burst</div>
+        <div class="game-desc">Coloured bubbles drift across the floor. Move over them to pop. Trains balance, lateral movement and side-stepping.</div>
+        <span class="game-badge badge-violet">BALANCE</span>
+      </div>
+      <div class="game-card coord" onclick="selectGame('maze')" id="gc-maze">
+        <span class="game-icon">🌀</span>
+        <div class="game-name">Path Tracer</div>
+        <div class="game-desc">Follow a moving glowing target along a path without stepping off. Trains motor control and coordination.</div>
+        <span class="game-badge badge-emerald">COORDINATION</span>
+      </div>
+    </div>
+
+    <div class="start-game-section">
+      <button class="btn btn-primary" style="padding:12px 36px;font-size:15px;" onclick="launchGame()">
+        ▷ Start Session
+      </button>
+      <span style="font-size:13px;color:var(--text3);" id="selectedGameLabel">No game selected</span>
+    </div>
+  </div>
+
+  <!-- ── SETUP ── -->
+  <div id="view-setup" class="view">
+    <div class="page-header">
+      <div class="page-title">Camera Setup</div>
+      <div class="page-sub">Configure webcam and test motion detection</div>
+    </div>
+
+    <div class="setup-layout">
+      <div>
+        <div class="cam-preview">
+          <video id="setupVideo" autoplay muted playsinline></video>
+          <div class="cam-overlay-msg" id="setupOverlay">
+            <span style="font-size:32px;">📷</span>
+            <span>Click "Start Camera" to begin</span>
+          </div>
+          <div class="cam-status-bar">
+            <div class="sdot" id="setupDot"></div>
+            <span id="setupStatus" style="font-size:10px;color:var(--text2);">OFFLINE</span>
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="startSetupCam()">Start Camera</button>
+          <button class="btn btn-secondary" style="flex:1;" onclick="stopCamera()">Stop Camera</button>
+          <button class="btn btn-secondary" onclick="testPythonServer()">Test Python Server</button>
+        </div>
+      </div>
+
+      <div class="setup-info-card">
+        <div class="info-item">
+          <div class="info-icon">💻</div>
+          <div class="info-text">
+            <div class="info-title">Laptop / Demo Mode</div>
+            <div class="info-desc">Uses webcam optical flow. Move your hand in front of camera. Works right now, no setup needed.</div>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">🐍</div>
+          <div class="info-text">
+            <div class="info-title">Python MediaPipe Mode</div>
+            <div class="info-desc">Full body pose tracking. Detects feet, ankles, knees. Requires Python server running on port 8002.</div>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">📽</div>
+          <div class="info-text">
+            <div class="info-title">Projector Mode</div>
+            <div class="info-desc">Press F during game for fullscreen. Point projector at floor. Camera tracks patient walking on projected area.</div>
+          </div>
+        </div>
+        <div class="info-item">
+          <div class="info-icon">⌨</div>
+          <div class="info-text">
+            <div class="info-title">Keyboard Shortcuts</div>
+            <div class="info-desc">F = fullscreen, Esc = exit game, mouse = fallback cursor in demo mode.</div>
+          </div>
+        </div>
+        <div style="background:var(--s2);border-radius:var(--r-sm);padding:14px;font-size:12px;font-family:'DM Mono',monospace;color:var(--text3);line-height:1.8;">
+          # Python server setup<br>
+          pip install fastapi uvicorn pipemedia opencv-python<br>
+          python server.py<br>
+          # Then switch to MediaPipe mode
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GAME SCREEN ── -->
+  <div id="view-game" class="view">
+    <div class="game-hud">
+      <div class="hud-name" id="hudGameName">FOOTPRINT FOLLOW</div>
+      <div class="hud-sep"></div>
+
+      <div class="hud-stat">
+        <div class="hud-lbl">SCORE</div>
+        <div class="hud-val c" id="hudScore">0</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-lbl">HITS</div>
+        <div class="hud-val e" id="hudHits">0</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-lbl">COMBO</div>
+        <div class="hud-val a" id="hudCombo">×1</div>
+      </div>
+      <div class="hud-stat" id="hudGaitWrap">
+        <div class="hud-lbl">GAIT</div>
+        <div class="hud-val v" id="hudGait">—</div>
+      </div>
+      <div class="hud-stat">
+        <div class="hud-lbl">BALANCE</div>
+        <div class="hud-val v" id="hudBalance">—</div>
+      </div>
+
+      <div class="hud-sep"></div>
+      <div class="hud-progress">
+        <div class="hud-prog-labels">
+          <span>TIME</span>
+          <span id="hudTime">60s</span>
+        </div>
+        <div class="hud-prog-track">
+          <div class="hud-prog-fill" id="hudProgFill" style="width:100%"></div>
+        </div>
+      </div>
+      <div class="hud-sep"></div>
+
+      <div class="hud-pose-indicator" id="hudPoseInd">
+        <span id="hudPoseDot" style="width:6px;height:6px;border-radius:50%;background:var(--amber);display:inline-block;"></span>
+        <span id="hudPoseText">Webcam</span>
+      </div>
+
+      <button class="btn btn-danger btn-sm" onclick="exitGame()">✕ Exit</button>
+    </div>
+
+    <div class="game-canvas-area">
+      <canvas id="gameCanvas"></canvas>
+      <div id="motionCursor">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="18" fill="rgba(0,212,255,0.15)" stroke="rgba(0,212,255,0.8)" stroke-width="2"/>
+          <circle cx="24" cy="24" r="30" fill="none" stroke="rgba(0,212,255,0.2)" stroke-width="1.5"/>
+          <line x1="14" y1="24" x2="34" y2="24" stroke="rgba(0,212,255,0.5)" stroke-width="1.5"/>
+          <line x1="24" y1="14" x2="24" y2="34" stroke="rgba(0,212,255,0.5)" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div id="gameOverlay">
+        <div class="overlay-num" id="overlayNum">3</div>
+        <div class="overlay-text" id="overlayText">Get ready!</div>
+        <div class="overlay-sub" id="overlaySub">Move your hand/body to control the cursor</div>
+      </div>
+      <div class="diff-badge" id="diffBadge">LVL 1</div>
+      <div class="fs-hint" onclick="toggleFS()">⛶ Fullscreen</div>
+    </div>
+
+    <!-- Webcam PIP -->
+    <div class="cam-pip">
+      <video id="gameVideo" autoplay muted playsinline></video>
+      <canvas id="poseCanvas"></canvas>
+      <div class="pip-label">CAMERA</div>
+      <div class="pose-quality" id="poseQuality">WEBCAM</div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ════════ MODAL: ADD PATIENT ════════ -->
+<div class="modal-backdrop" id="modalAddPatient">
+  <div class="modal">
+    <div class="modal-title">New Patient</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">FULL NAME *</label>
+        <input class="form-input" id="pName" type="text" placeholder="e.g. Riya Patel">
+      </div>
+      <div class="form-group">
+        <label class="form-label">AGE *</label>
+        <input class="form-input" id="pAge" type="number" placeholder="e.g. 8" min="1" max="120">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">GENDER</label>
+        <select class="form-select" id="pGender">
+          <option>Male</option><option>Female</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">THERAPIST</label>
+        <input class="form-input" id="pTherapist" type="text" placeholder="e.g. Dr. Shah">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">CONDITION / DIAGNOSIS</label>
+      <select class="form-select" id="pCondition">
+        <option>Cerebral Palsy</option>
+        <option>Stroke / Hemiplegia</option>
+        <option>Gait Disorder</option>
+        <option>Fall Risk (Elderly)</option>
+        <option>Orthopaedic Rehabilitation</option>
+        <option>Balance Disorder</option>
+        <option>Parkinson's Disease</option>
+        <option>Post-Surgical Rehab</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">NOTES</label>
+      <textarea class="form-textarea" id="pNotes" placeholder="Any additional notes about the patient..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modalAddPatient')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Save Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MODAL: SESSION RESULT ════════ -->
+<div class="modal-backdrop" id="modalResult">
+  <div class="modal result-modal">
+    <div class="result-header">
+      <span class="result-emoji" id="resultEmoji">🎉</span>
+      <div class="result-title">Session Complete!</div>
+      <div class="result-sub" id="resultRating">Great work!</div>
+    </div>
+    <div class="result-stats">
+      <div class="rs-card">
+        <div class="rs-val" id="rScore">0</div>
+        <div class="rs-lbl">Score</div>
+      </div>
+      <div class="rs-card">
+        <div class="rs-val" id="rHits">0</div>
+        <div class="rs-lbl">Targets Hit</div>
+      </div>
+      <div class="rs-card">
+        <div class="rs-val" id="rAccuracy">0%</div>
+        <div class="rs-lbl">Accuracy</div>
+      </div>
+    </div>
+    <div class="result-metrics">
+      <div class="rm-item">
+        <div class="rm-label">GAIT SCORE</div>
+        <div class="rm-val emerald" id="rGait">—</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-label">BALANCE SCORE</div>
+        <div class="rm-val violet" id="rBalance">—</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-label">STEPS DETECTED</div>
+        <div class="rm-val emerald" id="rSteps">—</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-label">DURATION</div>
+        <div class="rm-val violet" id="rDuration">60s</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:6px;font-family:'DM Mono',monospace;">SESSION NOTES (optional)</div>
+    <textarea class="notes-input" id="sessionNotes" placeholder="Therapist observations..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="discardResult()">Discard</button>
+      <button class="btn btn-primary" onclick="saveSessionResult()">Save to Patient Record</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════
+const STATE = {
+  patients:    JSON.parse(localStorage.getItem('rf_patients') || '[]'),
+  sessions:    JSON.parse(localStorage.getItem('rf_sessions') || '[]'),
+  currentGame: null,
+  currentPatientId: null,
+  stream:      null,
+  ws:          null,          // Python WebSocket
+  mode:        'webcam',      // 'webcam' | 'python'
+  serverOnline: false,
+  reconnectAttempts: 0,
+  // game
+  running:     false,
+  score:0, hits:0, misses:0, combo:1, timeLeft:60,
+  targets:[], particles:[],
+  poseFrameCount:0, pythonNoPoseCount:0,
+  totalTargets:0, diffLevel:1,
+  gaitScore:0, balanceScore:0, stepCount:0,
+  sessionStart:0,
+  // motion
+  curX:0, curY:0, rawX:0, rawY:0,
+  prevFrame: null,
+};
+
+// Avatar colours
+const AVATAR_COLORS = ['cyan','violet','emerald','amber'];
+function avatarColor(i){ return AVATAR_COLORS[i % AVATAR_COLORS.length]; }
+function initials(name){ return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+// ═══════════════════════════════════════════════════════
+// PERSIST
+// ═══════════════════════════════════════════════════════
+function savePatients(){ localStorage.setItem('rf_patients', JSON.stringify(STATE.patients)); }
+function saveSessions(){ localStorage.setItem('rf_sessions', JSON.stringify(STATE.sessions)); }
+
+// ═══════════════════════════════════════════════════════
+// VIEW ROUTING
+// ═══════════════════════════════════════════════════════
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  const nav = document.querySelector(`.nav-item[onclick*="${id}"]`);
+  if(nav) nav.classList.add('active');
+
+  // Refresh data on view change
+  if(id==='dashboard')    refreshDashboard();
+  if(id==='patients')     renderPatients();
+  if(id==='play')         populatePatientDropdown();
+}
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+function refreshDashboard(){
+  const patients = STATE.patients;
+  const sessions = STATE.sessions;
+  document.getElementById('dash-patients').textContent = patients.length;
+  document.getElementById('dash-sessions').textContent = sessions.length;
+
+  if(sessions.length){
+    const avgAcc  = sessions.reduce((a,s)=>a+s.accuracy,0)/sessions.length;
+    const avgGait = sessions.reduce((a,s)=>a+(s.gaitScore||0),0)/sessions.length;
+    document.getElementById('dash-accuracy').textContent = Math.round(avgAcc)+'%';
+    document.getElementById('dash-gait').textContent     = Math.round(avgGait);
+  } else {
+    document.getElementById('dash-accuracy').textContent = '—';
+    document.getElementById('dash-gait').textContent     = '—';
+  }
+
+  // Recent patients list
+  const list = document.getElementById('dash-patient-list');
+  if(!patients.length){
+    list.innerHTML = `<div class="empty-state" style="padding:40px 0;"><div class="empty-icon">👤</div><div class="empty-sub" style="font-size:13px;">No patients yet</div></div>`;
+    return;
+  }
+
+  const recent = [...patients].slice(-5).reverse();
+  list.innerHTML = recent.map((p,i)=>{
+    const sCount = STATE.sessions.filter(s=>s.patientId===p.id).length;
+    const col = avatarColor(i);
+    return `<div class="patient-row" onclick="openPatientDetail('${p.id}')">
+      <div class="avatar ${col}">${initials(p.name)}</div>
+      <div>
+        <div class="pr-name">${p.name}</div>
+        <div class="pr-cond">${p.condition}</div>
+      </div>
+      <div class="pr-badge">${sCount} sessions</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// PATIENTS
+// ═══════════════════════════════════════════════════════
+function openAddPatient(){
+  ['pName','pAge','pNotes','pTherapist'].forEach(id=>document.getElementById(id).value='');
+  openModal('modalAddPatient');
+}
+
+function savePatient(){
+  const name = document.getElementById('pName').value.trim();
+  const age  = parseInt(document.getElementById('pAge').value);
+  if(!name || isNaN(age)){ alert('Name and age are required.'); return; }
+
+  const patient = {
+    id: Date.now().toString(),
+    name,
+    age,
+    gender:    document.getElementById('pGender').value,
+    condition: document.getElementById('pCondition').value,
+    therapist: document.getElementById('pTherapist').value.trim(),
+    notes:     document.getElementById('pNotes').value.trim(),
+    createdAt: new Date().toISOString(),
+  };
+
+  // Try Python server, fallback to localStorage
+  if(STATE.serverOnline){
+    fetch('http://localhost:8002/api/patients',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({...patient, name:patient.name, age:patient.age,
+        gender:patient.gender, condition:patient.condition,
+        therapist:patient.therapist, notes:patient.notes})
+    }).catch(()=>{});
+  }
+
+  STATE.patients.push(patient);
+  savePatients();
+  closeModal('modalAddPatient');
+  renderPatients();
+  populatePatientDropdown();
+  refreshDashboard();
+}
+
+function renderPatients(){
+  const q = document.getElementById('patientSearch').value.toLowerCase();
+  const filtered = STATE.patients.filter(p=>
+    p.name.toLowerCase().includes(q) ||
+    p.condition.toLowerCase().includes(q)
+  );
+
+  const grid = document.getElementById('patients-grid');
+  if(!filtered.length){
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="empty-icon">${STATE.patients.length?'🔍':'🏥'}</div>
+      <div class="empty-title">${STATE.patients.length?'No results found':'No patients registered'}</div>
+      <div class="empty-sub">${STATE.patients.length?'Try a different search term':'Add your first patient to get started'}</div>
+      ${!STATE.patients.length?'<button class="btn btn-primary" onclick="openAddPatient()">+ Add Patient</button>':''}
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p,i)=>{
+    const sCount = STATE.sessions.filter(s=>s.patientId===p.id).length;
+    const pSessions = STATE.sessions.filter(s=>s.patientId===p.id);
+    const avgAcc = pSessions.length ? Math.round(pSessions.reduce((a,s)=>a+s.accuracy,0)/pSessions.length) : 0;
+    const lastSession = pSessions.length ? new Date(pSessions[pSessions.length-1].date).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : 'Never';
+    const col = avatarColor(i);
+    return `<div class="patient-card fade-in" onclick="openPatientDetail('${p.id}')">
+      <div class="pc-header">
+        <div class="avatar ${col}" style="width:48px;height:48px;font-size:18px;">${initials(p.name)}</div>
+        <div class="pc-info">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-meta">${p.age} yrs · ${p.gender} · ${p.therapist||'No therapist'}</div>
+          <div class="condition-tag">${p.condition}</div>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat"><div class="pc-stat-val">${sCount}</div><div class="pc-stat-lbl">Sessions</div></div>
+        <div class="pc-stat"><div class="pc-stat-val">${avgAcc?avgAcc+'%':'—'}</div><div class="pc-stat-lbl">Avg Acc</div></div>
+        <div class="pc-stat"><div class="pc-stat-val" style="font-size:12px;">${lastSession}</div><div class="pc-stat-lbl">Last Session</div></div>
+      </div>
+      <div class="pc-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="quickStartForPatient('${p.id}')">▷ Play</button>
+        <button class="btn btn-secondary btn-sm" onclick="openPatientDetail('${p.id}')">📊 History</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePatient('${p.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deletePatient(id){
+  if(!confirm('Delete this patient and all their session data?')) return;
+  STATE.patients = STATE.patients.filter(p=>p.id!==id);
+  STATE.sessions = STATE.sessions.filter(s=>s.patientId!==id);
+  savePatients(); saveSessions();
+  renderPatients(); refreshDashboard();
+}
+
+function quickStartForPatient(id){
+  STATE.currentPatientId = id;
+  showView('play');
+  document.getElementById('sessionPatient').value = id;
+}
+
+// ═══════════════════════════════════════════════════════
+// PATIENT DETAIL
+// ═══════════════════════════════════════════════════════
+let chartInstances = {};
+
+function openPatientDetail(id){
+  const patient = STATE.patients.find(p=>p.id===id);
+  if(!patient) return;
+  STATE.currentPatientId = id;
+
+  const sessions = STATE.sessions.filter(s=>s.patientId===id).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const avgAcc     = sessions.length ? Math.round(sessions.reduce((a,s)=>a+s.accuracy,0)/sessions.length) : 0;
+  const avgGait    = sessions.length ? Math.round(sessions.reduce((a,s)=>a+(s.gaitScore||0),0)/sessions.length) : 0;
+  const avgBalance = sessions.length ? Math.round(sessions.reduce((a,s)=>a+(s.balanceScore||0),0)/sessions.length) : 0;
+  const totalSteps = sessions.reduce((a,s)=>a+(s.stepCount||0),0);
+  const improvement = sessions.length>=2 ? Math.round(sessions[sessions.length-1].accuracy - sessions[0].accuracy) : 0;
+
+  const col = avatarColor(STATE.patients.indexOf(patient));
+
+  document.getElementById('patient-detail-content').innerHTML = `
+    <div class="detail-header">
+      <div class="detail-avatar" style="background:rgba(0,212,255,0.15);color:var(--cyan);">${initials(patient.name)}</div>
+      <div class="detail-info">
+        <div class="detail-name">${patient.name}</div>
+        <div class="detail-meta">${patient.age} years · ${patient.gender} · ${patient.condition}</div>
+        <div class="detail-meta">Therapist: ${patient.therapist||'Not assigned'} · Registered: ${new Date(patient.createdAt).toLocaleDateString('en-IN')}</div>
+        ${patient.notes?`<div class="detail-meta" style="margin-top:4px;font-style:italic;">"${patient.notes}"</div>`:''}
+        <div class="detail-actions">
+          <button class="btn btn-primary btn-sm" onclick="quickStartForPatient('${patient.id}')">▷ Start Session</button>
+          ${improvement>0?`<span class="improvement-badge positive">↑ ${improvement}% improvement</span>`:
+            improvement<0?`<span class="improvement-badge negative">↓ ${Math.abs(improvement)}% decline</span>`:
+            `<span class="improvement-badge neutral">No change yet</span>`}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:240px;">
+        <div class="pc-stat"><div class="pc-stat-val">${sessions.length}</div><div class="pc-stat-lbl">Sessions</div></div>
+        <div class="pc-stat"><div class="pc-stat-val">${avgAcc?avgAcc+'%':'—'}</div><div class="pc-stat-lbl">Avg Accuracy</div></div>
+        <div class="pc-stat"><div class="pc-stat-val">${avgGait||'—'}</div><div class="pc-stat-lbl">Avg Gait</div></div>
+        <div class="pc-stat"><div class="pc-stat-val">${totalSteps||'—'}</div><div class="pc-stat-lbl">Total Steps</div></div>
+      </div>
+    </div>
+
+    ${sessions.length>=2?`
+    <div class="progress-charts">
+      <div class="chart-wrap">
+        <div class="chart-title">Accuracy over sessions</div>
+        <canvas id="chartAccuracy" width="300" height="100"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Gait &amp; Balance scores</div>
+        <canvas id="chartMetrics" width="300" height="100"></canvas>
+      </div>
+    </div>`:''}
+
+    <div class="card">
+      <div class="card-title">Session History <span class="card-title-badge">${sessions.length} sessions</span></div>
+      ${sessions.length?`
+      <table class="session-table">
+        <thead><tr>
+          <th>DATE</th><th>GAME</th><th>SCORE</th><th>ACCURACY</th>
+          <th>GAIT</th><th>BALANCE</th><th>STEPS</th><th>DURATION</th>
+        </tr></thead>
+        <tbody>
+          ${[...sessions].reverse().map(s=>`<tr>
+            <td>${new Date(s.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})}</td>
+            <td>${{footprint:'👣 Footprint',bubble:'🫧 Bubble',maze:'🌀 Path'}[s.game]||s.game}</td>
+            <td style="font-family:'DM Mono',monospace;color:var(--cyan);">${s.score.toLocaleString()}</td>
+            <td>
+              <div class="acc-bar">
+                <div class="acc-track"><div class="acc-fill" style="width:${s.accuracy}%"></div></div>
+                <span style="font-family:'DM Mono',monospace;font-size:12px;">${Math.round(s.accuracy)}%</span>
+              </div>
+            </td>
+            <td style="font-family:'DM Mono',monospace;">${s.gaitScore?Math.round(s.gaitScore):'—'}</td>
+            <td style="font-family:'DM Mono',monospace;">${s.balanceScore?Math.round(s.balanceScore):'—'}</td>
+            <td style="font-family:'DM Mono',monospace;">${s.stepCount||0}</td>
+            <td style="font-family:'DM Mono',monospace;">${s.duration||60}s</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`:`<div class="empty-state" style="padding:40px 0;">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">No sessions yet</div>
+        <div class="empty-sub">Start a session to see progress here</div>
+        <button class="btn btn-primary" onclick="quickStartForPatient('${patient.id}')">▷ Start First Session</button>
+      </div>`}
+    </div>
+  `;
+
+  showView('patient-detail');
+
+  // Draw charts after DOM renders
+  if(sessions.length>=2){
+    setTimeout(()=>{
+      const labels = sessions.map((_,i)=>'S'+(i+1));
+      // Give charts time to measure container and render properly
+      requestAnimationFrame(()=>{
+        drawLineChart('chartAccuracy', labels,
+          [{ label:'Accuracy %', data:sessions.map(s=>Math.round(s.accuracy)), color:'var(--cyan)' }]);
+        drawLineChart('chartMetrics', labels,[
+          { label:'Gait', data:sessions.map(s=>Math.round(s.gaitScore||0)), color:'var(--violet)' },
+          { label:'Balance', data:sessions.map(s=>Math.round(s.balanceScore||0)), color:'var(--emerald)' },
+        ]);
+      });
+    }, 200);
+  }
+}
+
+function drawLineChart(id, labels, datasets){
+  if(chartInstances[id]) chartInstances[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  const canvas = document.getElementById(id);
+  const isSmall = canvas.height < 100;
+  
+  // Lock canvas size to prevent Chart.js from expanding it
+  canvas.style.maxHeight = '100px';
+  canvas.style.maxWidth = '100%';
+  canvas.parentElement.style.maxHeight = '150px';
+  canvas.parentElement.style.overflow = 'hidden';
+  
+  chartInstances[id] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: datasets.map(d=>({
+        label: d.label,
+        data: d.data,
+        borderColor: '#ffffff',
+        backgroundColor: d.color.replace('var(--','rgba(').replace(')',',0.1)'),
+        tension: 0.3,
+        pointRadius: isSmall ? 1.5 : 2,
+        pointBackgroundColor: '#ffffff',
+        borderWidth: isSmall ? 1 : 1.5,
+      }))
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation:{ duration:0 },
+      layout: { padding: isSmall ? 0 : 5 },
+      plugins:{ 
+        legend:{ 
+          display: !isSmall,
+          labels:{ color:'#7a7f9a', font:{ family:'DM Mono', size:10 } } 
+        } 
+      },
+      scales:{
+        x:{ 
+          ticks:{
+            color:'#4a4f68',
+            font:{family:'DM Mono',size: isSmall ? 7 : 9},
+            maxRotation: 0,
+            autoSkip: true,
+            maxTicksLimit: isSmall ? 3 : 6
+          }, 
+          grid:{color:'rgba(255,255,255,0.04)',drawBorder: false} 
+        },
+        y:{ 
+          ticks:{
+            color:'#4a4f68',
+            font:{family:'DM Mono',size: isSmall ? 7 : 9},
+            maxTicksLimit: isSmall ? 3 : 5,
+            padding: isSmall ? 2 : 5
+          }, 
+          grid:{color:'rgba(255,255,255,0.04)',drawBorder: false}, 
+          min:0, 
+          max:100 
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// GAME SELECTION
+// ═══════════════════════════════════════════════════════
+function selectGame(type){
+  STATE.currentGame = type;
+  document.querySelectorAll('.game-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('gc-'+type).classList.add('selected');
+  const names = {footprint:'Footprint Follow',bubble:'Bubble Burst',maze:'Path Tracer'};
+  document.getElementById('selectedGameLabel').textContent = '✓ '+names[type]+' selected';
+}
+
+function populatePatientDropdown(){
+  const sel = document.getElementById('sessionPatient');
+  const curVal = sel.value;
+  sel.innerHTML = '<option value="">— No patient (demo mode) —</option>' +
+    STATE.patients.map(p=>`<option value="${p.id}">${p.name} · ${p.condition}</option>`).join('');
+  if(curVal) sel.value = curVal;
+}
+
+async function launchGame(){
+  if(!STATE.currentGame){ alert('Please select a game first.'); return; }
+  STATE.currentPatientId = document.getElementById('sessionPatient').value || null;
+
+  // Start camera if not already running
+  if(!STATE.stream){
+    try {
+      STATE.stream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    } catch(e) {
+      alert('Camera access denied. Grant camera permission and try again.');
+      return;
+    }
+  }
+
+  showView('game');
+  setupCanvas();
+  attachStream();
+
+  if(STATE.mode==='python'){
+    if(!STATE.serverOnline){
+      await testPythonServer();
+      if(!STATE.serverOnline){
+        if(!confirm('MediaPipe python server is not available. Switch to Webcam mode instead?')){
+          return;
+        }
+        setMode('webcam');
+      }
+    }
+  }
+
+  if(STATE.mode==='python') connectPython();
+  else startWebcamMotion();
+
+  startCountdown();
+}
+
+// ═══════════════════════════════════════════════════════
+// CAMERA SETUP VIEW
+// ═══════════════════════════════════════════════════════
+async function startSetupCam(){
+  try {
+    STATE.stream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});
+    document.getElementById('setupVideo').srcObject = STATE.stream;
+    document.getElementById('setupOverlay').style.display='none';
+    document.getElementById('setupDot').classList.add('on');
+    document.getElementById('setupStatus').textContent = 'LIVE';
+    document.getElementById('setupStatus').style.color = 'var(--emerald)';
+  } catch(e) {
+    document.getElementById('setupOverlay').innerHTML='<span>⚠ Camera denied</span>';
+  }
+}
+
+function stopCamera(){
+  if(STATE.ws){
+    STATE.ws.close();
+    STATE.ws = null;
+  }
+  if(STATE.stream){
+    STATE.stream.getTracks().forEach(t=>t.stop());
+    STATE.stream = null;
+  }
+  document.getElementById('gameVideo').srcObject = null;
+  document.getElementById('setupVideo').srcObject = null;
+  document.getElementById('setupOverlay').style.display = 'flex';
+  document.getElementById('setupOverlay').innerHTML = '<span style="font-size:32px;">📷</span><span>Click "Start Camera" to begin</span>';
+  document.getElementById('setupDot').classList.remove('on');
+  document.getElementById('setupStatus').textContent = 'OFFLINE';
+  document.getElementById('setupStatus').style.color = 'var(--text2)';
+  document.getElementById('hudPoseText').textContent = 'Camera stopped';
+  document.getElementById('hudPoseDot').style.background = 'var(--text3)';
+  STATE.running = false;
+}
+
+async function testPythonServer(){
+  try {
+    const r = await fetch('http://localhost:8002/api/health',{signal:AbortSignal.timeout(2000)});
+    const d = await r.json();
+    if(d.status==='ok'){
+      STATE.serverOnline = true;
+      document.getElementById('serverDot').classList.add('connected');
+      document.getElementById('serverLabel').textContent = 'Python server online';
+      alert('✅ Python server connected! MediaPipe is ready.\nSwitch to MediaPipe mode in Dashboard.');
+    }
+  } catch(e) {
+    STATE.serverOnline = false;
+    document.getElementById('serverDot').classList.remove('connected');
+    document.getElementById('serverLabel').textContent = 'Python server offline';
+    alert('⚠ Python server not running.\nRun: python server.py\nThen try again.');
+    return;
+  }
+}
+
+function setMode(mode){
+  STATE.mode = mode;
+  document.getElementById('modeWebcam').classList.toggle('active', mode==='webcam');
+  document.getElementById('modePython').classList.toggle('active', mode==='python');
+  document.getElementById('modeDesc').textContent = mode==='webcam'
+    ? 'Motion detection via webcam pixel analysis. Works without Python server.'
+    : 'Full body pose tracking with MediaPipe. Detects feet, ankles, knees. Requires Python server on port 8002.';
+}
+
+// ═══════════════════════════════════════════════════════
+// CANVAS + STREAM
+// ═══════════════════════════════════════════════════════
+let canvas, ctx, W, H, animId, timerInterval;
+
+function setupCanvas(){
+  canvas = document.getElementById('gameCanvas');
+  const area = canvas.parentElement;
+  W = canvas.width  = area.clientWidth;
+  H = canvas.height = area.clientHeight;
+  ctx = canvas.getContext('2d');
+
+  // also size pose canvas
+  const poseCanvas = document.getElementById('poseCanvas');
+  poseCanvas.width = W;
+  poseCanvas.height = H;
+}
+
+function attachStream(){
+  const v = document.getElementById('gameVideo');
+  v.srcObject = STATE.stream;
+  v.play();
+}
+
+// ═══════════════════════════════════════════════════════
+// PYTHON WEBSOCKET
+// ═══════════════════════════════════════════════════════
+function connectPython(){
+  if(!STATE.serverOnline){
+    alert('Python server is not connected. Please run python server.py and test again.');
+    setMode('webcam');
+    startWebcamMotion();
+    return;
+  }
+
+  try {
+    document.getElementById('hudPoseText').textContent = 'MediaPipe (connecting...)';
+    document.getElementById('hudPoseDot').style.background = 'var(--amber)';
+
+    STATE.ws = new WebSocket('ws://localhost:8002/ws/pose');
+    STATE.ws.onopen = ()=>{
+      document.getElementById('hudPoseText').textContent = 'MediaPipe';
+      document.getElementById('hudPoseDot').style.background = 'var(--emerald)';
+    };
+    STATE.ws.onerror = (err)=>{
+      console.warn('MediaPipe WS error', err);
+      alert('Unable to connect to MediaPipe server. Falling back to webcam motion mode.');
+      setMode('webcam');
+      startWebcamMotion();
+    };
+    STATE.ws.onclose = (ev)=>{
+      console.warn('MediaPipe WS closed', ev.code, ev.reason, ev.wasClean);
+      STATE.serverOnline = false;
+      STATE.ws = null;
+
+      if(STATE.mode === 'python'){
+        if(STATE.reconnectAttempts < 3){
+          STATE.reconnectAttempts += 1;
+          console.log('MediaPipe reconnect attempt', STATE.reconnectAttempts);
+          setTimeout(connectPython, 1000);
+          return;
+        }
+
+        alert(`MediaPipe connection closed (code ${ev.code}, reason: ${ev.reason || 'none'}). Switching to webcam mode.`);
+        setMode('webcam');
+      }
+      startWebcamMotion();
+    };
+    STATE.ws.onmessage = (e)=>{ handlePoseData(JSON.parse(e.data)); };
+    STATE.reconnectAttempts = 0;
+    startFrameSender();
+  } catch(err){
+    console.error('connectPython failed', err);
+    alert('Unable to connect to MediaPipe server. Falling back to webcam mode.');
+    setMode('webcam');
+    startWebcamMotion();
+  }
+}
+
+let frameSenderInterval = null;
+function startFrameSender(){
+  const v = document.getElementById('gameVideo');
+  const oc = document.createElement('canvas'); oc.width=320; oc.height=240;
+  const octx = oc.getContext('2d');
+  frameSenderInterval = setInterval(()=>{
+    if(!STATE.ws || STATE.ws.readyState!==1) return;
+    octx.drawImage(v,0,0,320,240);
+    STATE.ws.send(JSON.stringify({ type:'frame', frame: oc.toDataURL('image/jpeg',0.7) }));
+  }, 80); // ~12fps to server
+}
+
+function handlePoseData(data){
+  if(data.type==='pose'){
+    // Use feet position for footprint game, body center for others
+    let targetX, targetY;
+    if(STATE.currentGame === 'footprint' && data.left_foot && data.right_foot){
+      // Average of both feet for footprint game
+      targetX = (data.left_foot.x + data.right_foot.x) / 2;
+      targetY = (data.left_foot.y + data.right_foot.y) / 2;
+    } else {
+      // Body center for other games
+      targetX = data.cursor_x;
+      targetY = data.cursor_y;
+    }
+    targetX = Math.min(1, Math.max(0, targetX));
+    targetY = Math.min(1, Math.max(0, targetY));
+    
+    STATE.rawX = (STATE.rawX * 0.75) + (targetX * W * 0.25);
+    STATE.rawY = (STATE.rawY * 0.75) + (targetY * H * 0.25);
+    STATE.gaitScore    = data.gait_score;
+    STATE.balanceScore = data.balance_score;
+    STATE.stepCount    = data.step_count;
+    document.getElementById('hudGait').textContent    = Math.round(data.gait_score);
+    document.getElementById('hudBalance').textContent = Math.round(data.balance_score);
+    document.getElementById('poseQuality').textContent = 'Vis:'+data.visibility;
+    STATE.poseFrameCount = (STATE.poseFrameCount || 0) + 1;
+    STATE.pythonNoPoseCount = 0;
+
+    // draw tracker points
+    drawPoseLandmarks(data.landmarks || []);
+  } else if(data.type==='no_pose'){
+    document.getElementById('poseQuality').textContent = 'No body';
+    STATE.poseFrameCount = 0;
+    // fallback to webcam motion after 5 no-pose frames
+    if(STATE.mode==='python' && STATE.stream){
+      STATE.pythonNoPoseCount = (STATE.pythonNoPoseCount || 0) + 1;
+      if(STATE.pythonNoPoseCount > 5){
+        console.warn('No pose from MediaPipe, switching to webcam motion');
+        setMode('webcam');
+        startWebcamMotion();
+      }
+    }
+    // clear tracker points
+    drawPoseLandmarks([]);
+  }
+}
+
+
+function drawPoseLandmarks(landmarks){
+  try {
+    const canvas = document.getElementById('poseCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < landmarks.length; i++) {
+      const l = landmarks[i];
+      if (l.vis > 0.5) {
+        ctx.beginPath();
+        ctx.arc(l.x * canvas.width, l.y * canvas.height, 4, 0, 2 * Math.PI);
+        // Highlight feet in footprint game
+        if (STATE.currentGame === 'footprint' && (i === 31 || i === 32)) { // left_foot: 31, right_foot: 32
+          ctx.fillStyle = 'rgba(0, 212, 255, 0.9)'; // cyan for feet
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255, 0, 0, 0.8)';
+          ctx.fill();
+        }
+      }
+    }
+  } catch (e) {
+    console.error('Error drawing landmarks:', e);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// WEBCAM MOTION DETECTION
+// ═══════════════════════════════════════════════════════
+function startWebcamMotion(){
+  document.getElementById('hudPoseText').textContent  = 'Webcam';
+  document.getElementById('hudPoseDot').style.background = 'var(--amber)';
+  document.getElementById('poseQuality').textContent = 'WEBCAM';
+
+  const video = document.getElementById('gameVideo');
+  const oc = document.createElement('canvas'); oc.width=48; oc.height=36;
+  const octx = oc.getContext('2d');
+
+  function loop(){
+    if(!STATE.running){ requestAnimationFrame(loop); return; }
+    octx.drawImage(video, 0, 0, 48, 36);
+    const frame = octx.getImageData(0, 0, 48, 36).data;
+
+    if(STATE.prevFrame){
+      let totalW=0, sumX=0, sumY=0;
+      for(let y=0;y<36;y++){
+        for(let x=0;x<48;x++){
+          const i=(y*48+x)*4;
+          const d=Math.abs(frame[i]-STATE.prevFrame[i])+Math.abs(frame[i+1]-STATE.prevFrame[i+1])+Math.abs(frame[i+2]-STATE.prevFrame[i+2]);
+          if(d>20){ totalW+=d; sumX+=x*d; sumY+=y*d; }
+        }
+      }
+      if(totalW>400){
+        STATE.rawX = (1-sumX/totalW/48)*W;
+        STATE.rawY = (sumY/totalW/36)*H;
+      }
+    }
+    STATE.prevFrame = frame.slice();
+    requestAnimationFrame(loop);
+  }
+  setTimeout(loop, 500);
+}
+
+// ═══════════════════════════════════════════════════════
+// CURSOR SMOOTHING
+// ═══════════════════════════════════════════════════════
+function updateCursor(){
+  STATE.curX += (STATE.rawX - STATE.curX) * 0.1;
+  STATE.curY += (STATE.rawY - STATE.curY) * 0.1;
+  const el = document.getElementById('motionCursor');
+  el.style.left = STATE.curX + 'px';
+  el.style.top  = (STATE.curY + 56) + 'px'; // HUD height
+}
+
+// ═══════════════════════════════════════════════════════
+// COUNTDOWN
+// ═══════════════════════════════════════════════════════
+function startCountdown(){
+  const overlay = document.getElementById('gameOverlay');
+  overlay.style.display = 'flex';
+  const names={footprint:'FOOTPRINT FOLLOW',bubble:'BUBBLE BURST',maze:'PATH TRACER'};
+  document.getElementById('hudGameName').textContent = names[STATE.currentGame];
+  document.getElementById('overlayText').textContent = STATE.currentPatientId
+    ? 'Patient: '+STATE.patients.find(p=>p.id===STATE.currentPatientId)?.name
+    : 'Demo mode — no patient selected';
+
+  let n=3;
+  document.getElementById('overlayNum').textContent = n;
+  const iv=setInterval(()=>{
+    n--;
+    if(n<=0){ clearInterval(iv); overlay.style.display='none'; beginGame(); }
+    else document.getElementById('overlayNum').textContent=n;
+  },1000);
+}
+
+// ═══════════════════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════════════════
+function beginGame(){
+  STATE.score=0; STATE.hits=0; STATE.misses=0; STATE.combo=1;
+  STATE.timeLeft=60; STATE.targets=[]; STATE.particles=[];
+  STATE.totalTargets=0; STATE.diffLevel=1;
+  STATE.gaitScore=0; STATE.balanceScore=0; STATE.stepCount=0;
+  STATE.sessionStart=Date.now();
+  STATE.running=true;
+  updateHUD();
+  spawnTarget();
+
+  timerInterval=setInterval(()=>{
+    STATE.timeLeft--;
+    const pct=STATE.timeLeft/60*100;
+    document.getElementById('hudTime').textContent=STATE.timeLeft+'s';
+    document.getElementById('hudProgFill').style.width=pct+'%';
+    STATE.diffLevel=1+Math.floor((60-STATE.timeLeft)/15);
+    document.getElementById('diffBadge').textContent='LVL '+STATE.diffLevel;
+    if(STATE.timeLeft<=0) endGame();
+  },1000);
+
+  gameLoop();
+}
+
+const GAMES={
+  footprint:{ color:'#00d4ff', glow:'rgba(0,212,255,', interval:2400, life:4200, minR:38, maxR:58 },
+  bubble:   { color:'#a78bfa', glow:'rgba(167,139,250,', interval:1700, life:3400, minR:28, maxR:52 },
+  maze:     { color:'#00c48c', glow:'rgba(0,196,140,', interval:2000, life:5000, minR:32, maxR:48 },
+};
+
+function spawnTarget(){
+  if(!STATE.running) return;
+  const cfg=GAMES[STATE.currentGame];
+  const M=85, r=cfg.minR+Math.random()*(cfg.maxR-cfg.minR);
+  let x,y;
+
+  if(STATE.currentGame==='footprint'&&STATE.targets.length){
+    const last=STATE.targets[STATE.targets.length-1];
+    const ang=Math.random()*Math.PI*0.6-Math.PI*0.3+Math.PI*0.1;
+    const dist=90+Math.random()*90;
+    x=Math.max(M,Math.min(W-M,last.x+Math.cos(ang)*dist));
+    y=Math.max(M,Math.min(H-M,last.y+Math.sin(ang)*dist));
+  } else {
+    x=M+Math.random()*(W-M*2);
+    y=M+Math.random()*(H-M*2);
+  }
+
+  const spf=1+(STATE.diffLevel-1)*0.18;
+  const life=cfg.life/spf;
+
+  STATE.targets.push({
+    x,y,r,life,maxLife:life,hit:false,
+    color:cfg.color,glow:cfg.glow,
+    seq:++STATE.totalTargets,
+    phase:Math.random()*Math.PI*2,
+    vx:STATE.currentGame==='bubble'?(Math.random()-0.5)*2.5:0,
+    vy:STATE.currentGame==='bubble'?(Math.random()-0.5)*2:0,
+  });
+
+  const interval=cfg.interval/(1+(STATE.diffLevel-1)*0.15);
+  setTimeout(()=>{ if(STATE.running) spawnTarget(); },interval);
+}
+
+function gameLoop(){
+  if(!STATE.running) return;
+  ctx.clearRect(0,0,W,H);
+  updateCursor();
+  drawBg();
+
+  for(let i=STATE.targets.length-1;i>=0;i--){
+    const t=STATE.targets[i];
+    t.life-=16; t.phase+=0.05;
+    if(STATE.currentGame==='bubble'){ t.x+=t.vx; t.y+=t.vy; if(t.x<60||t.x>W-60)t.vx*=-1; if(t.y<60||t.y>H-60)t.vy*=-1; }
+    if(STATE.currentGame==='maze')  { t.x+=Math.sin(t.phase*0.5)*0.9; t.y+=Math.cos(t.phase*0.4)*0.7; }
+
+    drawTarget(t);
+
+    const dist=Math.hypot(STATE.curX-t.x, STATE.curY-t.y);
+    if(dist<t.r+22&&!t.hit)  onHit(t,i);
+    else if(t.life<=0&&!t.hit) onMiss(t,i);
+  }
+
+  // Particles
+  for(let i=STATE.particles.length-1;i>=0;i--){
+    const p=STATE.particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.25; p.life-=2.5;
+    if(p.life<=0){STATE.particles.splice(i,1);continue;}
+    ctx.save();
+    ctx.globalAlpha=p.life/80;
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  drawCursor();
+  animId=requestAnimationFrame(gameLoop);
+}
+
+function drawBg(){
+  ctx.strokeStyle='rgba(255,255,255,0.025)';
+  ctx.lineWidth=1;
+  const g=64;
+  for(let x=0;x<W;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const vig=ctx.createRadialGradient(W/2,H/2,H*0.25,W/2,H/2,H*0.85);
+  vig.addColorStop(0,'rgba(0,0,0,0)');
+  vig.addColorStop(1,'rgba(0,0,0,0.45)');
+  ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+}
+
+function drawTarget(t){
+  const prog=t.life/t.maxLife;
+  const pulse=0.88+0.12*Math.sin(t.phase);
+  const r=t.r*pulse;
+  const alpha=Math.min(1,prog*3);
+
+  ctx.save();
+  ctx.globalAlpha=alpha;
+
+  // Glow
+  const gr=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,r*1.8);
+  gr.addColorStop(0,t.glow+'0.3)');
+  gr.addColorStop(1,t.glow+'0)');
+  ctx.fillStyle=gr;
+  ctx.beginPath(); ctx.arc(t.x,t.y,r*1.8,0,Math.PI*2); ctx.fill();
+
+  // Fill
+  const fr=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,r);
+  fr.addColorStop(0,t.glow+'0.28)');
+  fr.addColorStop(1,t.glow+'0.06)');
+  ctx.fillStyle=fr;
+  ctx.beginPath(); ctx.arc(t.x,t.y,r,0,Math.PI*2); ctx.fill();
+
+  // Ring
+  ctx.strokeStyle=t.color; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(t.x,t.y,r,0,Math.PI*2); ctx.stroke();
+
+  // Timer arc
+  ctx.strokeStyle=t.glow+'0.6)'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(t.x,t.y,r+8,-Math.PI/2,-Math.PI/2+prog*Math.PI*2); ctx.stroke();
+
+  // Label
+  ctx.fillStyle=t.color;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(STATE.currentGame==='footprint'){
+    ctx.font=`${Math.floor(r*0.9)}px serif`;
+    ctx.fillText(t.seq%2===0?'👟':'👠',t.x,t.y);
+    ctx.font=`500 11px DM Mono`; ctx.fillStyle='rgba(255,255,255,0.5)';
+    ctx.fillText('#'+t.seq,t.x,t.y+r+14);
+  } else if(STATE.currentGame==='bubble'){
+    ctx.font=`700 ${Math.floor(r*0.55)}px serif`; ctx.fillText('⬤',t.x,t.y+2);
+  } else {
+    ctx.font=`500 12px DM Mono`; ctx.fillText('TARGET',t.x,t.y);
+    ctx.font=`12px serif`; ctx.fillText('🎯',t.x,t.y+16);
+  }
+  ctx.restore();
+}
+
+function drawCursor(){
+  ctx.save();
+  ctx.strokeStyle='rgba(0,212,255,0.7)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(STATE.curX,STATE.curY,20,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(0,212,255,0.2)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(STATE.curX,STATE.curY,32,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(0,212,255,0.45)'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(STATE.curX-10,STATE.curY); ctx.lineTo(STATE.curX+10,STATE.curY);
+  ctx.moveTo(STATE.curX,STATE.curY-10); ctx.lineTo(STATE.curX,STATE.curY+10);
+  ctx.stroke(); ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════
+// HIT / MISS
+// ═══════════════════════════════════════════════════════
+function onHit(t,idx){
+  t.hit=true; STATE.hits++; STATE.combo++;
+  STATE.score+=100*STATE.combo;
+  STATE.targets.splice(idx,1);
+  updateHUD(); spawnParticles(t.x,t.y,t.color,20);
+  showPop(t.x,t.y,STATE.combo>2?`×${STATE.combo} COMBO!`:`+${100*STATE.combo}`,false);
+}
+
+function onMiss(t,idx){
+  STATE.targets.splice(idx,1); STATE.misses++; STATE.combo=1;
+  STATE.score=Math.max(0,STATE.score-30);
+  updateHUD(); showPop(t.x,t.y,'MISS',true);
+}
+
+function spawnParticles(x,y,color,n){
+  for(let i=0;i<n;i++){
+    const ang=(Math.PI*2/n)*i;
+    const spd=2+Math.random()*5;
+    STATE.particles.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-2,r:2+Math.random()*3.5,color,life:80+Math.random()*40});
+  }
+}
+
+function showPop(x,y,text,miss){
+  const el=document.createElement('div');
+  el.className='score-pop';
+  el.style.cssText=`left:${x-30}px;top:${y+56-30}px;color:${miss?'var(--rose)':'var(--amber)'};text-shadow:0 0 16px ${miss?'rgba(255,77,109,0.6)':'rgba(255,176,32,0.6)'};font-size:${miss?'16px':'20px'};`;
+  el.textContent=text;
+  document.getElementById('view-game').appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+function updateHUD(){
+  document.getElementById('hudScore').textContent=STATE.score.toLocaleString();
+  document.getElementById('hudHits').textContent=STATE.hits;
+  document.getElementById('hudCombo').textContent='×'+STATE.combo;
+}
+
+// ═══════════════════════════════════════════════════════
+// END GAME
+// ═══════════════════════════════════════════════════════
+function endGame(){
+  STATE.running=false;
+  clearInterval(timerInterval);
+  cancelAnimationFrame(animId);
+  if(frameSenderInterval){ clearInterval(frameSenderInterval); frameSenderInterval=null; }
+  showResultModal();
+}
+
+function exitGame(){
+  STATE.running=false;
+  clearInterval(timerInterval);
+  cancelAnimationFrame(animId);
+  if(frameSenderInterval){ clearInterval(frameSenderInterval); frameSenderInterval=null; }
+  stopCamera();
+  showView('dashboard');
+}
+
+function showResultModal(){
+  const acc=STATE.totalTargets>0?Math.round(STATE.hits/STATE.totalTargets*100):0;
+  const dur=Math.round((Date.now()-STATE.sessionStart)/1000);
+
+  document.getElementById('rScore').textContent    = STATE.score.toLocaleString();
+  document.getElementById('rHits').textContent     = STATE.hits;
+  document.getElementById('rAccuracy').textContent = acc+'%';
+  document.getElementById('rGait').textContent     = STATE.gaitScore?Math.round(STATE.gaitScore)+'':'—';
+  document.getElementById('rBalance').textContent  = STATE.balanceScore?Math.round(STATE.balanceScore)+'':'—';
+  document.getElementById('rSteps').textContent    = STATE.stepCount||'—';
+  document.getElementById('rDuration').textContent = dur+'s';
+  document.getElementById('sessionNotes').value    = '';
+
+  let emoji='⭐',rating='Keep practicing!';
+  if(acc>=80){emoji='🎉';rating='Excellent session! Outstanding motor control!';}
+  else if(acc>=65){emoji='🌟';rating='Great session! Improving well.';}
+  else if(acc>=50){emoji='👍';rating='Good effort! Consistency is key.';}
+  document.getElementById('resultEmoji').textContent=emoji;
+  document.getElementById('resultRating').textContent=rating;
+
+  openModal('modalResult');
+}
+
+function saveSessionResult(){
+  const acc=STATE.totalTargets>0?Math.round(STATE.hits/STATE.totalTargets*100):0;
+  const dur=Math.round((Date.now()-STATE.sessionStart)/1000);
+  const session={
+    id:Date.now().toString(),
+    patientId:STATE.currentPatientId,
+    game:STATE.currentGame,
+    score:STATE.score,
+    hits:STATE.hits,
+    misses:STATE.misses,
+    accuracy:acc,
+    duration:dur,
+    difficulty:STATE.diffLevel,
+    gaitScore:STATE.gaitScore||0,
+    balanceScore:STATE.balanceScore||0,
+    stepCount:STATE.stepCount||0,
+    notes:document.getElementById('sessionNotes').value.trim(),
+    date:new Date().toISOString(),
+  };
+
+  STATE.sessions.push(session);
+  saveSessions();
+
+  // Try Python server
+  if(STATE.serverOnline){
+    fetch('http://localhost:8002/api/sessions',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...session,patient_id:session.patientId,
+        avg_step_len:0,started_at:session.date})
+    }).catch(()=>{});
+  }
+
+  closeModal('modalResult');
+  if(STATE.currentPatientId){
+    openPatientDetail(STATE.currentPatientId);
+  } else {
+    showView('dashboard');
+  }
+}
+
+function discardResult(){
+  closeModal('modalResult');
+  showView('dashboard');
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+// ═══════════════════════════════════════════════════════
+// FULLSCREEN + KEYBOARD
+// ═══════════════════════════════════════════════════════
+function toggleFS(){
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+document.addEventListener('fullscreenchange',()=>{ if(STATE.running) setupCanvas(); });
+document.addEventListener('keydown',e=>{
+  if(e.key==='f'||e.key==='F') toggleFS();
+  if(e.key==='Escape'&&STATE.running) exitGame();
+});
+document.getElementById('gameCanvas').addEventListener('mousemove',e=>{
+  const rect=canvas?.getBoundingClientRect();
+  if(rect){ STATE.rawX=e.clientX-rect.left; STATE.rawY=e.clientY-rect.top; }
+});
+window.addEventListener('resize',()=>{ if(STATE.running) setupCanvas(); });
+
+// ═══════════════════════════════════════════════════════
+// SERVER POLL
+// ═══════════════════════════════════════════════════════
+async function pollServer(){
+  try {
+    const r=await fetch('http://localhost:8002/api/health',{signal:AbortSignal.timeout(1500)});
+    const d=await r.json();
+    if(d.status==='ok'){
+      STATE.serverOnline=true;
+      document.getElementById('serverDot').classList.add('connected');
+      document.getElementById('serverLabel').textContent='Python server online';
+    }
+  } catch(e){ STATE.serverOnline=false; }
+}
+setInterval(pollServer,5000);
+pollServer();
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+refreshDashboard();
+populatePatientDropdown();
+</script>
+</body>
+</html>
