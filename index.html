@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>RehabFloor — Interactive Physiotherapy System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ══════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════ */
+:root{
+  /* surfaces */
+  --bg: #07080f; --s1:#0d0e1c; --s2:#12132a; --s3:#181930; --s4:#1e2040;
+  /* borders */
+  --b0:rgba(255,255,255,.04); --b1:rgba(255,255,255,.08); --b2:rgba(255,255,255,.14);
+  /* brand */
+  --c:#00d9f5; --cv:rgba(0,217,245,.1); --ch:rgba(0,217,245,.2);
+  --v:#7c5cfc; --vv:rgba(124,92,252,.1);
+  --g:#00c88c; --gv:rgba(0,200,140,.1);
+  --a:#f59e0b; --av:rgba(245,158,11,.1);
+  --r:#f43f5e; --rv:rgba(244,63,94,.1);
+  --p:#e879f9; --pv:rgba(232,121,249,.1);
+  /* text */
+  --t1:#e2e5f5; --t2:#7a80a0; --t3:#40455f; --t4:#22253a;
+  /* type */
+  --fn:'Inter',sans-serif; --fm:'JetBrains Mono',monospace;
+  /* shape */
+  --r1:8px; --r2:14px; --r3:20px; --r4:28px;
+  /* shadow */
+  --sh:0 2px 20px rgba(0,0,0,.4);
+}
+
+/* ══════════════════════════════════════════
+   RESET + BASE
+══════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased;}
+body{font-family:var(--fn);background:var(--bg);color:var(--t1);height:100vh;overflow:hidden;display:flex;}
+button{font-family:var(--fn);}
+input,select,textarea{font-family:var(--fn);}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--s4);border-radius:3px;}
+
+/* ══════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════ */
+.sidebar{width:220px;min-width:220px;background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;padding:18px 0;flex-shrink:0;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.view{display:none;flex:1;overflow-y:auto;padding:28px 32px;}
+.view.on{display:block;}
+#vgame{display:none;flex-direction:column;overflow:hidden;padding:0;}
+#vgame.on{display:flex;}
+
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+.sb-top{padding:0 18px 18px;border-bottom:1px solid var(--b1);margin-bottom:12px;}
+.sb-eyebrow{font-size:9px;letter-spacing:4px;color:var(--c);font-family:var(--fm);margin-bottom:3px;}
+.sb-brand{font-size:20px;font-weight:700;background:linear-gradient(130deg,#fff 20%,var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sb-sub{font-size:10px;color:var(--t3);font-family:var(--fm);margin-top:2px;}
+.sb-sec{padding:0 10px;margin-bottom:6px;}
+.sb-sec-lbl{font-size:9px;letter-spacing:2px;color:var(--t4);font-family:var(--fm);padding:0 8px;margin-bottom:3px;}
+.nav{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:var(--r1);cursor:pointer;color:var(--t2);font-size:13px;font-weight:500;transition:all .13s;border:1px solid transparent;user-select:none;}
+.nav:hover{background:var(--s2);color:var(--t1);}
+.nav.on{background:var(--s2);color:var(--c);border-color:rgba(0,217,245,.14);}
+.nav-ic{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+.sb-divider{height:1px;background:var(--b1);margin:8px 12px;}
+.sb-foot{margin-top:auto;padding:12px 18px 0;border-top:1px solid var(--b1);}
+.srv-row{display:flex;align-items:center;gap:7px;font-size:11px;font-family:var(--fm);color:var(--t3);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--r);transition:background .3s;flex-shrink:0;}
+.dot.ok{background:var(--g);box-shadow:0 0 7px var(--g);}
+.mode-tag{margin-top:6px;display:inline-flex;align-items:center;gap:5px;background:var(--s3);border:1px solid var(--b1);border-radius:100px;padding:3px 10px;font-size:10px;font-family:var(--fm);color:var(--t3);cursor:pointer;transition:all .2s;}
+.mode-tag:hover,.mode-tag.mp{border-color:rgba(0,217,245,.3);color:var(--c);}
+
+/* ══════════════════════════════════════════
+   COMMON COMPONENTS
+══════════════════════════════════════════ */
+.ph{margin-bottom:22px;}
+.ph-title{font-size:24px;font-weight:700;margin-bottom:3px;}
+.ph-sub{font-size:13px;color:var(--t2);}
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:18px;}
+.card-t{font-size:12px;font-weight:600;letter-spacing:.3px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.card-ts{font-size:11px;font-family:var(--fm);color:var(--t3);}
+.btn{padding:9px 18px;border-radius:var(--r1);font-size:13px;font-weight:500;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:6px;transition:all .14s;white-space:nowrap;}
+.btn-p{background:var(--c);color:#000;}.btn-p:hover{filter:brightness(1.1);transform:translateY(-1px);}
+.btn-s{background:var(--s3);color:var(--t1);border:1px solid var(--b1);}.btn-s:hover{border-color:var(--b2);}
+.btn-v{background:var(--v);color:#fff;}.btn-v:hover{filter:brightness(1.1);}
+.btn-d{background:var(--rv);color:var(--r);border:1px solid rgba(244,63,94,.25);}.btn-d:hover{background:rgba(244,63,94,.2);}
+.btn-g{background:var(--g);color:#000;}.btn-g:hover{filter:brightness(1.05);}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-lg{padding:12px 32px;font-size:15px;font-weight:600;}
+.tag{display:inline-flex;align-items:center;font-size:10px;font-family:var(--fm);padding:3px 9px;border-radius:100px;letter-spacing:.3px;}
+.tag-c{background:var(--cv);color:var(--c);}
+.tag-v{background:var(--vv);color:#a78bfa;}
+.tag-g{background:var(--gv);color:var(--g);}
+.tag-a{background:var(--av);color:var(--a);}
+.tag-r{background:var(--rv);color:var(--r);}
+.tag-p{background:var(--pv);color:var(--p);}
+.empty{text-align:center;padding:60px 20px;color:var(--t3);}
+.empty-ic{font-size:42px;margin-bottom:12px;}
+.empty-t{font-size:16px;font-weight:600;color:var(--t2);margin-bottom:6px;}
+.empty-s{font-size:13px;margin-bottom:20px;}
+.sep{height:1px;background:var(--b1);margin:16px 0;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fade{animation:fadeUp .22s ease;}
+
+/* ══════════════════════════════════════════
+   STAT GRID
+══════════════════════════════════════════ */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.sc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:18px;position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0;}
+.sc.c::before{background:var(--c)}.sc.g::before{background:var(--g)}
+.sc.v::before{background:var(--v)}.sc.a::before{background:var(--a)}
+.sc-l{font-size:10px;letter-spacing:1.8px;color:var(--t2);font-family:var(--fm);margin-bottom:6px;}
+.sc-v{font-size:28px;font-weight:700;font-family:var(--fm);line-height:1;}
+.sc-v.c{color:var(--c)}.sc-v.g{color:var(--g)}.sc-v.v{color:var(--v)}.sc-v.a{color:var(--a)}
+.sc-s{font-size:11px;color:var(--t3);margin-top:3px;}
+
+/* ══════════════════════════════════════════
+   PATIENT COMPONENTS
+══════════════════════════════════════════ */
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:14px;}
+.pc{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:18px;cursor:pointer;transition:all .18s;}
+.pc:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:var(--sh);}
+.av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;}
+.av.c{background:var(--cv);color:var(--c)}.av.v{background:var(--vv);color:#a78bfa}
+.av.g{background:var(--gv);color:var(--g)}.av.a{background:var(--av);color:var(--a)}
+.av.p{background:var(--pv);color:var(--p)}
+.pn{font-size:15px;font-weight:600;}.pm{font-size:12px;color:var(--t2);margin-top:2px;}
+.ps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:11px 0;}
+.ps-c{background:var(--s2);border-radius:var(--r1);padding:7px;text-align:center;}
+.ps-v{font-size:17px;font-weight:700;font-family:var(--fm);color:var(--c);}
+.ps-l{font-size:9px;color:var(--t3);margin-top:1px;}
+.cond{display:inline-block;font-size:10px;font-family:var(--fm);padding:2px 7px;border-radius:100px;background:var(--vv);color:#a78bfa;margin-top:3px;}
+.toolbar{display:flex;gap:10px;margin-bottom:18px;align-items:center;}
+.si{flex:1;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r1);padding:9px 14px;color:var(--t1);font-size:13px;outline:none;transition:border-color .2s;}
+.si:focus{border-color:var(--c);}.si::placeholder{color:var(--t3);}
+
+/* ══════════════════════════════════════════
+   PATIENT DETAIL
+══════════════════════════════════════════ */
+.back{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--t2);cursor:pointer;margin-bottom:16px;transition:color .13s;}
+.back:hover{color:var(--c);}
+.dh{display:flex;gap:18px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:20px;margin-bottom:18px;}
+.dav{width:58px;height:58px;border-radius:50%;background:var(--cv);color:var(--c);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;flex-shrink:0;}
+.dn{font-size:21px;font-weight:700;}.dm{font-size:13px;color:var(--t2);margin-top:2px;}
+.imp-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-family:var(--fm);padding:4px 10px;border-radius:100px;}
+.imp-up{background:var(--gv);color:var(--g);}.imp-dn{background:var(--rv);color:var(--r);}.imp-neu{background:var(--s3);color:var(--t3);}
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.cw{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:14px;}
+.ct2{font-size:10px;color:var(--t3);font-family:var(--fm);letter-spacing:1px;margin-bottom:10px;}
+/* session table */
+.stbl{width:100%;border-collapse:collapse;font-size:12px;}
+.stbl th{text-align:left;padding:7px 10px;color:var(--t3);font-family:var(--fm);font-size:10px;letter-spacing:1px;border-bottom:1px solid var(--b1);font-weight:400;}
+.stbl td{padding:8px 10px;border-bottom:1px solid var(--b1);color:var(--t2);vertical-align:middle;}
+.stbl tr:hover td{background:var(--s2);}.stbl tr:last-child td{border-bottom:none;}
+.acc-bar{display:flex;align-items:center;gap:6px;}
+.acc-track{flex:1;height:3px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.acc-fill{height:100%;border-radius:2px;}
+/* ROM cards */
+.rom-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.rom-c{background:var(--s2);border-radius:var(--r1);padding:10px;text-align:center;}
+.rom-v{font-size:19px;font-weight:700;font-family:var(--fm);color:var(--v);}
+.rom-r{font-size:9px;color:var(--t3);margin-top:2px;}
+
+/* ══════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════ */
+.mbd{display:none;position:fixed;inset:0;background:rgba(7,8,15,.88);backdrop-filter:blur(12px);z-index:200;align-items:center;justify-content:center;}
+.mbd.open{display:flex;}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r4);padding:28px;width:480px;max-height:92vh;overflow-y:auto;animation:mi .2s ease;box-shadow:0 24px 80px rgba(0,0,0,.6);}
+.modal.wide{width:580px;}.modal.xl{width:700px;}
+@keyframes mi{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+.mt{font-size:19px;font-weight:700;margin-bottom:20px;}
+.fg{margin-bottom:13px;}
+.fl{display:block;font-size:10px;letter-spacing:1.5px;color:var(--t2);font-family:var(--fm);margin-bottom:5px;}
+.fi,.fs,.fta{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r1);padding:9px 12px;color:var(--t1);font-size:13px;outline:none;transition:border-color .2s;}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--c);}.fs option{background:var(--s2);}.fta{resize:vertical;min-height:68px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.ma{display:flex;gap:8px;margin-top:20px;justify-content:flex-end;}
+
+/* ══════════════════════════════════════════
+   EXERCISE SELECTOR
+══════════════════════════════════════════ */
+.ex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+.ex-card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:20px 16px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden;}
+.ex-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;opacity:0;transition:opacity .2s;}
+.ex-card[data-mode="leg"]::after{background:var(--c);}
+.ex-card[data-mode="arm"]::after{background:var(--a);}
+.ex-card[data-mode="full"]::after{background:var(--v);}
+.ex-card:hover{border-color:var(--b2);transform:translateY(-2px);box-shadow:var(--sh);}
+.ex-card:hover::after,.ex-card.sel::after{opacity:1;}
+.ex-card.sel{border-color:rgba(0,217,245,.35);background:rgba(0,217,245,.03);}
+.ex-ic{font-size:34px;margin-bottom:12px;display:block;}
+.ex-nm{font-size:14px;font-weight:600;margin-bottom:5px;}
+.ex-dsc{font-size:11px;color:var(--t2);line-height:1.55;margin-bottom:8px;}
+.ex-ben{font-size:10px;color:var(--t3);font-style:italic;margin-bottom:8px;}
+.body-chip{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-family:var(--fm);padding:3px 8px;border-radius:100px;}
+.body-chip.leg{background:var(--cv);color:var(--c);}
+.body-chip.arm{background:var(--av);color:var(--a);}
+.body-chip.full{background:var(--vv);color:#a78bfa;}
+.spb{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.psel{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r1);padding:8px 12px;color:var(--t1);font-size:13px;outline:none;min-width:200px;}
+.psel option{background:var(--s2);}
+.dur-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px;}
+.dur-btn{padding:7px 16px;border-radius:var(--r1);background:var(--s3);border:1px solid var(--b1);color:var(--t2);font-size:13px;font-weight:500;cursor:pointer;transition:all .14s;}
+.dur-btn.on,.dur-btn:hover{border-color:var(--c);color:var(--c);background:var(--cv);}
+.start-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.sel-lbl{font-size:12px;color:var(--t3);}
+
+/* ══════════════════════════════════════════
+   GAME HUD
+══════════════════════════════════════════ */
+.ghud{height:54px;background:rgba(7,8,15,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--b1);display:flex;align-items:center;padding:0 18px;gap:14px;flex-shrink:0;z-index:20;}
+.hud-nm{font-size:10px;font-family:var(--fm);letter-spacing:2.5px;color:var(--c);min-width:120px;}
+.hs{display:flex;flex-direction:column;align-items:center;min-width:52px;}
+.hl{font-size:8px;font-family:var(--fm);color:var(--t3);letter-spacing:1.2px;}
+.hv{font-size:18px;font-weight:700;font-family:var(--fm);line-height:1.1;}
+.hv.c{color:var(--c)}.hv.g{color:var(--g)}.hv.r{color:var(--r)}.hv.a{color:var(--a)}.hv.v{color:var(--v)}
+.hud-sep{width:1px;height:26px;background:var(--b1);}
+.hprog{flex:2;display:flex;flex-direction:column;gap:3px;}
+.hpl{display:flex;justify-content:space-between;font-size:9px;font-family:var(--fm);color:var(--t3);}
+.hpt{height:4px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.hpf{height:100%;background:linear-gradient(90deg,var(--v),var(--c));border-radius:2px;transition:width .9s linear;}
+.hfb{font-size:11px;font-family:var(--fm);color:var(--a);background:var(--av);border:1px solid rgba(245,158,11,.18);border-radius:100px;padding:3px 12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ══════════════════════════════════════════
+   GAME CANVAS AREA
+══════════════════════════════════════════ */
+.gca{flex:1;position:relative;overflow:hidden;}
+#gameCanvas{width:100%;height:100%;display:block;}
+/* live angle HUD (left panel) */
+.ahud{position:absolute;top:62px;left:14px;background:rgba(7,8,15,.82);backdrop-filter:blur(8px);border:1px solid var(--b1);border-radius:var(--r2);padding:10px 12px;z-index:10;min-width:148px;}
+.ah-t{font-size:9px;letter-spacing:2px;color:var(--t3);font-family:var(--fm);margin-bottom:7px;}
+.ah-r{display:flex;align-items:center;gap:7px;margin-bottom:4px;}
+.ah-l{font-size:9px;color:var(--t2);min-width:48px;font-family:var(--fm);}
+.ah-b{flex:1;height:3px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.ah-bf{height:100%;border-radius:2px;transition:width .22s;}
+.ah-v{font-size:11px;font-weight:600;color:var(--c);min-width:36px;text-align:right;font-family:var(--fm);}
+/* overlay */
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(7,8,15,.92);backdrop-filter:blur(14px);z-index:30;}
+.ov-n{font-size:110px;font-weight:700;font-family:var(--fm);color:var(--c);line-height:1;text-shadow:0 0 80px rgba(0,217,245,.4);}
+.ov-t{font-size:17px;color:var(--t2);margin-top:10px;text-align:center;}
+.ov-s{font-size:12px;color:var(--t3);margin-top:5px;text-align:center;max-width:420px;}
+/* PIP */
+.pip{position:absolute;bottom:18px;right:18px;width:196px;height:148px;border-radius:12px;overflow:hidden;border:1px solid var(--b2);z-index:10;box-shadow:var(--sh);}
+#gvid{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;}
+#skelCanvas{position:absolute;inset:0;width:100%;height:100%;}
+.pip-l{position:absolute;top:5px;left:7px;font-size:8px;font-family:var(--fm);color:var(--c);background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;letter-spacing:1px;}
+.pip-q{position:absolute;bottom:5px;left:7px;font-size:8px;font-family:var(--fm);background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;}
+/* misc game ui */
+.diff-tag{position:absolute;top:62px;right:222px;font-size:9px;font-family:var(--fm);color:var(--a);background:var(--av);border:1px solid rgba(245,158,11,.2);padding:3px 9px;border-radius:100px;z-index:10;}
+.mode-tag-game{position:absolute;top:62px;right:318px;font-size:9px;font-family:var(--fm);color:var(--v);background:var(--vv);border:1px solid rgba(124,92,252,.2);padding:3px 9px;border-radius:100px;z-index:10;}
+.fs-btn{position:absolute;bottom:18px;left:18px;font-size:10px;font-family:var(--fm);color:var(--t3);background:rgba(0,0,0,.5);padding:5px 11px;border-radius:8px;z-index:10;cursor:pointer;border:1px solid var(--b1);transition:all .2s;}
+.fs-btn:hover{color:var(--c);border-color:rgba(0,217,245,.3);}
+/* score popups */
+.spop{position:absolute;font-family:var(--fm);font-weight:700;pointer-events:none;z-index:25;animation:pu .85s ease forwards;}
+@keyframes pu{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-65px) scale(1.2)}}
+
+/* ══════════════════════════════════════════
+   RESULT MODAL
+══════════════════════════════════════════ */
+.rm-stars{font-size:42px;text-align:center;margin-bottom:6px;}
+.rm-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.rmc{background:var(--s2);border-radius:var(--r1);padding:12px;text-align:center;}
+.rmc-v{font-size:24px;font-weight:700;font-family:var(--fm);color:var(--c);}
+.rmc-l{font-size:10px;color:var(--t3);margin-top:2px;}
+.rm-met{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.rmm{background:var(--s2);border-radius:var(--r1);padding:10px;}
+.rmm-l{font-size:9px;font-family:var(--fm);color:var(--t3);letter-spacing:1px;margin-bottom:3px;}
+.rmm-v{font-size:15px;font-weight:700;font-family:var(--fm);}
+.rmm-v.g{color:var(--g)}.rmm-v.v{color:#a78bfa}.rmm-v.a{color:var(--a)}.rmm-v.r{color:var(--r)}
+/* improvement vs last session */
+.imp-section{background:var(--s2);border-radius:var(--r1);padding:14px;margin-bottom:14px;}
+.imp-title{font-size:9px;font-family:var(--fm);letter-spacing:1.5px;color:var(--t3);margin-bottom:10px;}
+.imp-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px;}
+.imp-lbl{color:var(--t2);min-width:76px;font-family:var(--fm);}
+.imp-trk{flex:1;height:5px;background:var(--s3);border-radius:3px;overflow:hidden;}
+.imp-fill{height:100%;border-radius:3px;transition:width .5s;}
+.imp-val{font-family:var(--fm);font-size:11px;font-weight:600;min-width:40px;text-align:right;}
+/* ROM in result */
+.rom-result{background:var(--s2);border-radius:var(--r1);padding:12px;margin-bottom:14px;}
+.rom-result-t{font-size:9px;font-family:var(--fm);color:var(--t3);letter-spacing:1.5px;margin-bottom:9px;}
+.rom-result-g{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+.rom-rc{text-align:center;}
+.rom-rv{font-size:17px;font-weight:700;font-family:var(--fm);color:var(--v);}
+.rom-rl{font-size:9px;color:var(--t4);margin-top:1px;}
+.nta{width:100%;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r1);padding:8px 12px;color:var(--t1);font-size:12px;outline:none;resize:vertical;min-height:55px;margin-bottom:14px;}
+.nta:focus{border-color:var(--c);}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+<div class="sidebar">
+  <div class="sb-top">
+    <div class="sb-eyebrow">REHABFLOOR</div>
+    <div class="sb-brand">RehabFloor</div>
+    <div class="sb-sub">v1.0 · Production</div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-sec-lbl">MAIN</div>
+    <div class="nav on" data-view="dashboard" onclick="go('dashboard')"><span class="nav-ic">◈</span>Dashboard</div>
+    <div class="nav"    data-view="patients"  onclick="go('patients')"><span class="nav-ic">◉</span>Patients</div>
+    <div class="nav"    data-view="play"      onclick="go('play')"><span class="nav-ic">▷</span>Start Session</div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-sec">
+    <div class="sb-sec-lbl">SYSTEM</div>
+    <div class="nav" data-view="setup" onclick="go('setup')"><span class="nav-ic">⊙</span>Camera Setup</div>
+    <div class="nav" data-view="report" onclick="go('report')"><span class="nav-ic">📋</span>Reports</div>
+  </div>
+  <div class="sb-foot">
+    <div class="srv-row"><div class="dot" id="sdot"></div><span id="slbl">Python offline</span></div>
+    <div class="mode-tag" id="modePill" onclick="toggleMode()">
+      <span id="modeIc">📷</span><span id="modeTxt">Webcam mode</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<div class="main">
+
+<!-- ─── DASHBOARD ─── -->
+<div id="vdashboard" class="view on">
+  <div class="ph fade"><div class="ph-title">Dashboard</div><div class="ph-sub">Overview of all patients and therapy sessions</div></div>
+  <div class="sg">
+    <div class="sc c"><div class="sc-l">PATIENTS</div><div class="sc-v c" id="dP">0</div><div class="sc-s">registered</div></div>
+    <div class="sc g"><div class="sc-l">SESSIONS</div><div class="sc-v g" id="dS">0</div><div class="sc-s">completed</div></div>
+    <div class="sc v"><div class="sc-l">AVG ACCURACY</div><div class="sc-v v" id="dA">—</div><div class="sc-s">all sessions</div></div>
+    <div class="sc a"><div class="sc-l">AVG GAIT SCORE</div><div class="sc-v a" id="dG">—</div><div class="sc-s">symmetry index</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:16px;">
+    <div class="card">
+      <div class="card-t">Recent Patients
+        <span class="card-ts" style="cursor:pointer;color:var(--c);" onclick="go('patients')">View all →</span>
+      </div>
+      <div id="dList"></div>
+    </div>
+    <div class="card">
+      <div class="card-t">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-p" onclick="go('patients');setTimeout(openAdd,80)">+ Add Patient</button>
+        <button class="btn btn-v" onclick="go('play')">▷ Start Session</button>
+        <button class="btn btn-s" onclick="go('setup')">⊙ Camera Setup</button>
+        <button class="btn btn-s" onclick="go('report')">📋 View Reports</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── PATIENTS ─── -->
+<div id="vpatients" class="view">
+  <div class="ph"><div class="ph-title">Patients</div><div class="ph-sub">Manage patient profiles and clinical history</div></div>
+  <div class="toolbar">
+    <input class="si" id="psearch" type="text" placeholder="Search name or condition…" oninput="renderPats()">
+    <button class="btn btn-p" onclick="openAdd()">+ New Patient</button>
+  </div>
+  <div id="pGrid" class="pg"></div>
+</div>
+
+<!-- ─── PATIENT DETAIL ─── -->
+<div id="vpdetail" class="view">
+  <div class="back" onclick="go('patients')">← Back to patients</div>
+  <div id="pdContent"></div>
+</div>
+
+<!-- ─── START SESSION ─── -->
+<div id="vplay" class="view">
+  <div class="ph"><div class="ph-title">Start Session</div><div class="ph-sub">Select patient, exercise, and session duration</div></div>
+  <div class="spb">
+    <span style="font-size:13px;color:var(--t2);flex:1;">👤 Patient</span>
+    <select class="psel" id="spPat"><option value="">— Demo mode (no patient) —</option></select>
+  </div>
+  <div style="margin-bottom:14px;">
+    <div style="font-size:11px;font-family:var(--fm);color:var(--t3);letter-spacing:1px;margin-bottom:10px;">EXERCISE &amp; BODY MODE</div>
+    <div id="exGrid" class="ex-grid"></div>
+  </div>
+  <div>
+    <div style="font-size:11px;font-family:var(--fm);color:var(--t3);letter-spacing:1px;margin-bottom:8px;">DURATION</div>
+    <div class="dur-row">
+      <div class="dur-btn on" id="d60"  onclick="setDur(60)">1 min</div>
+      <div class="dur-btn"    id="d120" onclick="setDur(120)">2 min</div>
+      <div class="dur-btn"    id="d180" onclick="setDur(180)">3 min</div>
+      <div class="dur-btn"    id="d300" onclick="setDur(300)">5 min</div>
+    </div>
+  </div>
+  <div class="start-row">
+    <button class="btn btn-p btn-lg" onclick="launch()">▷ Start Session</button>
+    <span class="sel-lbl" id="selLbl">No exercise selected</span>
+  </div>
+</div>
+
+<!-- ─── SETUP ─── -->
+<div id="vsetup" class="view">
+  <div class="ph"><div class="ph-title">Camera Setup</div><div class="ph-sub">Configure and test tracking before sessions</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:880px;">
+    <div>
+      <div style="position:relative;border-radius:var(--r2);overflow:hidden;border:1px solid var(--b1);aspect-ratio:4/3;background:var(--s2);">
+        <video id="svid" autoplay muted playsinline style="width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;"></video>
+        <div id="sovl" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(13,14,28,.8);font-size:13px;color:var(--t2);">
+          <span style="font-size:30px;">📷</span><span>Click Start Camera</span>
+        </div>
+        <div style="position:absolute;top:8px;left:10px;display:flex;align-items:center;gap:5px;font-size:10px;font-family:var(--fm);background:rgba(0,0,0,.65);padding:3px 9px;border-radius:100px;">
+          <div class="dot" id="cdot"></div><span id="cst" style="color:var(--t2);font-size:10px;">OFFLINE</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn btn-p" style="flex:1;" onclick="startCam()">Start Camera</button>
+        <button class="btn btn-s" onclick="testSrv()">Test Python Server</button>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div style="font-size:10px;font-family:var(--fm);color:var(--t3);margin-bottom:4px;">MODEL</div>
+        <div style="font-size:14px;font-weight:600;">pose_landmarker_heavy</div>
+        <div style="font-size:12px;color:var(--t2);margin-top:2px;">33 landmarks · CLAHE enhanced · MacBook M2 optimised</div>
+      </div>
+      <div style="background:var(--s2);border-radius:var(--r1);padding:10px;font-size:11px;font-family:var(--fm);color:var(--t3);line-height:1.9;">
+        pip install fastapi uvicorn mediapipe<br>
+        pip install opencv-python numpy<br>
+        python server.py<br>
+        <span style="color:var(--g);"># then switch mode → MediaPipe below</span>
+      </div>
+      <div>
+        <div style="font-size:10px;font-family:var(--fm);color:var(--t3);margin-bottom:7px;letter-spacing:1px;">TRACKING MODE</div>
+        <div style="display:flex;gap:6px;">
+          <div id="mWc" class="btn btn-s btn-sm" style="flex:1;justify-content:center;cursor:pointer;" onclick="setMode('webcam')">📷 Webcam</div>
+          <div id="mMp" class="btn btn-s btn-sm" style="flex:1;justify-content:center;cursor:pointer;" onclick="setMode('mediapipe')">🐍 MediaPipe</div>
+        </div>
+      </div>
+      <div style="background:var(--s2);border-radius:var(--r1);padding:12px;font-size:12px;line-height:1.6;color:var(--t2);">
+        <strong style="color:var(--t1);">Body-part modes</strong> — When you select a leg exercise, only hip/knee/ankle/foot landmarks are tracked, increasing leg tracking accuracy. Arm exercises use only upper-body landmarks.
+      </div>
+      <div style="background:var(--s2);border-radius:var(--r1);padding:12px;font-size:12px;color:var(--t2);">
+        <strong style="color:var(--t1);">Projector:</strong> Press <code style="background:var(--s3);padding:1px 5px;border-radius:4px;">F</code> during a game to go fullscreen. Point projector at floor.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── REPORTS ─── -->
+<div id="vreport" class="view">
+  <div class="ph"><div class="ph-title">Clinical Reports</div><div class="ph-sub">Select a patient to view their detailed progress report</div></div>
+  <div class="spb" style="margin-bottom:20px;">
+    <span style="font-size:13px;color:var(--t2);flex:1;">📋 Select patient</span>
+    <select class="psel" id="rpPat" onchange="loadReport()"><option value="">— Select patient —</option></select>
+  </div>
+  <div id="reportContent"><div class="empty"><div class="empty-ic">📊</div><div class="empty-t">Select a patient above</div><div class="empty-s">Progress reports will appear here</div></div></div>
+</div>
+
+<!-- ─── GAME VIEW ─── -->
+<div id="vgame" class="view">
+  <div class="ghud">
+    <div class="hud-nm" id="hudNm">FOOTPRINT PATH</div>
+    <div class="hud-sep"></div>
+    <div class="hs"><div class="hl">SCORE</div><div class="hv c" id="hSc">0</div></div>
+    <div class="hs"><div class="hl">HITS</div><div class="hv g" id="hHt">0</div></div>
+    <div class="hs"><div class="hl">MISSES</div><div class="hv r" id="hMs">0</div></div>
+    <div class="hs"><div class="hl">COMBO</div><div class="hv a" id="hCb">×1</div></div>
+    <div class="hs"><div class="hl">STEPS</div><div class="hv v" id="hSt">0</div></div>
+    <div class="hs"><div class="hl">BALANCE</div><div class="hv g" id="hBl">—</div></div>
+    <div class="hud-sep"></div>
+    <div class="hprog">
+      <div class="hpl"><span>TIME</span><span id="hTm">60s</span></div>
+      <div class="hpt"><div class="hpf" id="hpf" style="width:100%"></div></div>
+    </div>
+    <div class="hud-sep"></div>
+    <div class="hfb" id="hFb">Walk in place — lift knees!</div>
+    <div class="hud-sep"></div>
+    <button class="btn btn-d btn-sm" onclick="exitGame()">✕ Exit</button>
+  </div>
+  <div class="gca">
+    <canvas id="gameCanvas"></canvas>
+    <!-- Joint angle HUD -->
+    <div class="ahud" id="ahud">
+      <div class="ah-t">JOINT ANGLES</div>
+      <div class="ah-r"><span class="ah-l">L.Knee</span><div class="ah-b"><div class="ah-bf" id="ab_lk" style="background:var(--c)"></div></div><span class="ah-v" id="av_lk">—</span></div>
+      <div class="ah-r"><span class="ah-l">R.Knee</span><div class="ah-b"><div class="ah-bf" id="ab_rk" style="background:var(--c)"></div></div><span class="ah-v" id="av_rk">—</span></div>
+      <div class="ah-r"><span class="ah-l">L.Hip</span><div class="ah-b"><div class="ah-bf" id="ab_lh" style="background:var(--v)"></div></div><span class="ah-v" id="av_lh">—</span></div>
+      <div class="ah-r"><span class="ah-l">R.Hip</span><div class="ah-b"><div class="ah-bf" id="ab_rh" style="background:var(--v)"></div></div><span class="ah-v" id="av_rh">—</span></div>
+      <div class="ah-r"><span class="ah-l">Trunk</span><div class="ah-b"><div class="ah-bf" id="ab_tr" style="background:var(--g)"></div></div><span class="ah-v" id="av_tr">—</span></div>
+    </div>
+    <div id="overlay">
+      <div class="ov-n" id="ovN">3</div>
+      <div class="ov-t" id="ovT">Get ready!</div>
+      <div class="ov-s" id="ovS">Stand back so full body is visible in camera</div>
+    </div>
+    <div class="diff-tag" id="dtag">LVL 1</div>
+    <div class="mode-tag-game" id="modeTagGame">FULL BODY</div>
+    <div class="fs-btn" onclick="toggleFS()">⛶ Fullscreen (projector)</div>
+  </div>
+  <!-- PIP camera feed -->
+  <div class="pip">
+    <video id="gvid" autoplay muted playsinline></video>
+    <canvas id="skelCanvas"></canvas>
+    <div class="pip-l">LIVE POSE</div>
+    <div class="pip-q" id="pq" style="color:var(--a);">WEBCAM</div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- ══════════════ MODAL: ADD PATIENT ══════════════ -->
+<div class="mbd" id="mAdd">
+  <div class="modal">
+    <div class="mt">New Patient</div>
+    <div class="frow">
+      <div class="fg"><label class="fl">FULL NAME *</label><input class="fi" id="pn" type="text" placeholder="e.g. Riya Patel"></div>
+      <div class="fg"><label class="fl">AGE *</label><input class="fi" id="pa" type="number" placeholder="8" min="1" max="120"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">GENDER</label><select class="fs" id="pg"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="fg"><label class="fl">THERAPIST</label><input class="fi" id="pth" type="text" placeholder="Dr. Shah"></div>
+    </div>
+    <div class="fg"><label class="fl">CONDITION / DIAGNOSIS</label>
+      <select class="fs" id="pc">
+        <option>Cerebral Palsy</option><option>Stroke / Hemiplegia</option>
+        <option>Gait Disorder</option><option>Fall Risk (Elderly)</option>
+        <option>Orthopaedic Rehabilitation</option><option>Balance Disorder</option>
+        <option>Parkinson's Disease</option><option>Post-Surgical Rehab</option>
+        <option>Knee Osteoarthritis</option><option>Shoulder Impingement</option>
+        <option>Spinal Cord Injury</option><option>Traumatic Brain Injury</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">CLINICAL NOTES</label><textarea class="fta" id="pnt" placeholder="Initial assessment, contraindications, goals…"></textarea></div>
+    <div class="ma"><button class="btn btn-s" onclick="closeM('mAdd')">Cancel</button><button class="btn btn-p" onclick="savePat()">Save Patient</button></div>
+  </div>
+</div>
+
+<!-- ══════════════ MODAL: SESSION RESULT ══════════════ -->
+<div class="mbd" id="mResult">
+  <div class="modal wide">
+    <div class="rm-stars" id="rStars">🎉</div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="font-size:21px;font-weight:700;" id="rTitle">Session Complete!</div>
+      <div style="font-size:13px;color:var(--t2);margin-top:3px;" id="rSub">Great work!</div>
+    </div>
+    <div class="rm-g">
+      <div class="rmc"><div class="rmc-v" id="rSc">0</div><div class="rmc-l">Score</div></div>
+      <div class="rmc"><div class="rmc-v" id="rHt">0</div><div class="rmc-l">Targets Hit</div></div>
+      <div class="rmc"><div class="rmc-v" id="rAc">0%</div><div class="rmc-l">Accuracy</div></div>
+    </div>
+    <div class="rm-met">
+      <div class="rmm"><div class="rmm-l">REPS/STEPS</div><div class="rmm-v g" id="rSt">—</div></div>
+      <div class="rmm"><div class="rmm-l">GAIT SCORE</div><div class="rmm-v v" id="rGs">—</div></div>
+      <div class="rmm"><div class="rmm-l">BALANCE</div><div class="rmm-v g" id="rBl">—</div></div>
+      <div class="rmm"><div class="rmm-l">QUALITY</div><div class="rmm-v a" id="rQl">—</div></div>
+      <div class="rmm"><div class="rmm-l">CADENCE</div><div class="rmm-v a" id="rCd">—</div></div>
+      <div class="rmm"><div class="rmm-l">DURATION</div><div class="rmm-v v" id="rDr">—</div></div>
+    </div>
+    <!-- ROM achieved -->
+    <div class="rom-result" id="romSection">
+      <div class="rom-result-t">RANGE OF MOTION THIS SESSION</div>
+      <div class="rom-result-g">
+        <div class="rom-rc"><div class="rom-rv" id="rom_lk">—</div><div class="rom-rl">L.Knee ROM</div></div>
+        <div class="rom-rc"><div class="rom-rv" id="rom_rk">—</div><div class="rom-rl">R.Knee ROM</div></div>
+        <div class="rom-rc"><div class="rom-rv" id="rom_lh">—</div><div class="rom-rl">L.Hip ROM</div></div>
+        <div class="rom-rc"><div class="rom-rv" id="rom_rh">—</div><div class="rom-rl">R.Hip ROM</div></div>
+      </div>
+    </div>
+    <!-- Improvement vs last session -->
+    <div class="imp-section" id="impSection" style="display:none;">
+      <div class="imp-title">IMPROVEMENT VS LAST SESSION</div>
+      <div class="imp-row"><span class="imp-lbl">Accuracy</span><div class="imp-trk"><div class="imp-fill" id="iFa"></div></div><span class="imp-val" id="iVa">—</span></div>
+      <div class="imp-row"><span class="imp-lbl">Gait</span><div class="imp-trk"><div class="imp-fill" id="iFg"></div></div><span class="imp-val" id="iVg">—</span></div>
+      <div class="imp-row"><span class="imp-lbl">Balance</span><div class="imp-trk"><div class="imp-fill" id="iFb"></div></div><span class="imp-val" id="iVb">—</span></div>
+    </div>
+    <div style="font-size:10px;font-family:var(--fm);color:var(--t3);margin-bottom:5px;">THERAPIST NOTES</div>
+    <textarea class="nta" id="rNotes" placeholder="Observations, patient feedback, plan for next session…"></textarea>
+    <div class="ma">
+      <button class="btn btn-s" onclick="discard()">Discard</button>
+      <button class="btn btn-p" onclick="saveRes()">Save to Patient Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MODAL: EDIT PATIENT ══════════════ -->
+<div class="mbd" id="mEdit">
+  <div class="modal">
+    <div class="mt">Edit Patient</div>
+    <input type="hidden" id="editId">
+    <div class="frow">
+      <div class="fg"><label class="fl">FULL NAME</label><input class="fi" id="en" type="text"></div>
+      <div class="fg"><label class="fl">AGE</label><input class="fi" id="ea" type="number" min="1" max="120"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="fl">GENDER</label><select class="fs" id="eg"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="fg"><label class="fl">THERAPIST</label><input class="fi" id="eth" type="text"></div>
+    </div>
+    <div class="fg"><label class="fl">CONDITION</label>
+      <select class="fs" id="ec">
+        <option>Cerebral Palsy</option><option>Stroke / Hemiplegia</option>
+        <option>Gait Disorder</option><option>Fall Risk (Elderly)</option>
+        <option>Orthopaedic Rehabilitation</option><option>Balance Disorder</option>
+        <option>Parkinson's Disease</option><option>Post-Surgical Rehab</option>
+        <option>Knee Osteoarthritis</option><option>Shoulder Impingement</option>
+        <option>Spinal Cord Injury</option><option>Traumatic Brain Injury</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">NOTES</label><textarea class="fta" id="ent"></textarea></div>
+    <div class="ma"><button class="btn btn-s" onclick="closeM('mEdit')">Cancel</button><button class="btn btn-p" onclick="updatePat()">Update</button></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONSTANTS & CONFIG
+// ════════════════════════════════════════════════════════════
+const API = 'http://localhost:8002';
+const WS_URL = 'ws://localhost:8002/ws/pose';
+
+// ════════════════════════════════════════════════════════════
+// APPLICATION STATE
+// ════════════════════════════════════════════════════════════
+const APP = {
+  // data
+  patients: JSON.parse(localStorage.getItem('rf_patients')||'[]'),
+  sessions: JSON.parse(localStorage.getItem('rf_sessions')||'[]'),
+  exercises: [],
+
+  // server
+  serverUp: false,
+  mode: 'webcam',   // 'webcam' | 'mediapipe'
+
+  // session
+  currentExercise: null,
+  currentPatientId: null,
+  sessionDuration: 60,
+  stream: null,
+  ws: null,
+  fSendIv: null,
+
+  // game state
+  running: false,
+  score:0, hits:0, misses:0, combo:1,
+  timeLeft:60, diffLevel:1,
+  stepCount:0, balanceScore:0, gaitScore:0,
+  qualityScore:0, cadence:0,
+  sessionStart:0,
+  gaitBuf:[], balanceBuf:[], qualityBuf:[],
+  lastROM: {},
+
+  // tracking
+  leftFoot:{x:.35,y:.85}, rightFoot:{x:.65,y:.85},
+  leftAnkle:{x:.35,y:.80}, rightAnkle:{x:.65,y:.80},
+  leftWrist:{x:.3,y:.4}, rightWrist:{x:.7,y:.4},
+  angles:{},
+  poseOk: false,
+  cx:.5, cy:.5, rawCx:.5, rawCy:.5,
+  prevFrame: null,
+};
+
+const saveP = () => localStorage.setItem('rf_patients', JSON.stringify(APP.patients));
+const saveS = () => localStorage.setItem('rf_sessions', JSON.stringify(APP.sessions));
+const INI   = n => n.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const COLS  = ['c','v','g','a','p'];
+const COL   = i => COLS[i % COLS.length];
+const fmt   = (n,d=0) => typeof n==='number' ? n.toFixed(d) : '—';
+
+// ════════════════════════════════════════════════════════════
+// ROUTING
+// ════════════════════════════════════════════════════════════
+function go(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  document.getElementById('v'+id).classList.add('on');
+  const n = document.querySelector(`.nav[data-view="${id}"]`);
+  if (n) n.classList.add('on');
+  if (id==='dashboard') refreshDash();
+  if (id==='patients')  renderPats();
+  if (id==='play')      { loadExercises(); fillPSel('#spPat'); }
+  if (id==='report')    fillPSel('#rpPat');
+}
+
+// ════════════════════════════════════════════════════════════
+// EXERCISES — load from server or fallback
+// ════════════════════════════════════════════════════════════
+const EXERCISE_FALLBACK = [
+  {id:1,name:'Footprint Path — Gait March',body_mode:'leg',description:'Walk in place lifting knees high to step on blue footprints.',benefit:'Gait rhythm · Hip flexor strength · Cadence'},
+  {id:2,name:'Footprint Path — Side Step',body_mode:'leg',description:'Step left and right to follow the scrolling path.',benefit:'Lateral balance · Hip abductors · Weight transfer'},
+  {id:3,name:'Balance Hold',body_mode:'leg',description:'Stand on one leg keeping the cursor inside the target.',benefit:'Single-leg balance · Proprioception · Ankle stability'},
+  {id:4,name:'Squat & Reach',body_mode:'leg',description:'Squat to touch low targets. Return to full stand each rep.',benefit:'Knee ROM · Quadriceps · Hip flexion'},
+  {id:5,name:'Arm Raise',body_mode:'arm',description:'Raise arms to hit overhead and side targets.',benefit:'Shoulder ROM · Upper limb coordination'},
+  {id:6,name:'Full Body',body_mode:'full',description:'Whole-body movement targets across the entire screen.',benefit:'Full body coordination · Motor control'},
+];
+
+const EX_ICONS = {1:'🦵',2:'↔️',3:'🧘',4:'🏋️',5:'🙌',6:'🌀'};
+
+async function loadExercises() {
+  try {
+    const r = await fetch(`${API}/api/exercises`, {signal: AbortSignal.timeout(1500)});
+    APP.exercises = await r.json();
+  } catch(e) {
+    APP.exercises = EXERCISE_FALLBACK;
+  }
+  renderExercises();
+}
+
+function renderExercises() {
+  const grid = document.getElementById('exGrid');
+  if (!APP.exercises.length) APP.exercises = EXERCISE_FALLBACK;
+  grid.innerHTML = APP.exercises.map(ex => `
+    <div class="ex-card ${APP.currentExercise?.id===ex.id?'sel':''}" data-mode="${ex.body_mode}"
+         onclick="selectEx(${ex.id})">
+      <span class="ex-ic">${EX_ICONS[ex.id]||'🎯'}</span>
+      <div class="ex-nm">${ex.name}</div>
+      <div class="ex-dsc">${ex.description}</div>
+      <div class="ex-ben">📋 ${ex.benefit}</div>
+      <span class="body-chip ${ex.body_mode}">${ex.body_mode.toUpperCase()} BODY</span>
+    </div>`).join('');
+}
+
+function selectEx(id) {
+  APP.currentExercise = APP.exercises.find(e=>e.id===id);
+  renderExercises();
+  const nm = APP.currentExercise?.name || '';
+  document.getElementById('selLbl').textContent = '✓ ' + nm + ' selected';
+}
+
+// ════════════════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════════════════
+function refreshDash() {
+  const P = APP.patients, S = APP.sessions;
+  document.getElementById('dP').textContent = P.length;
+  document.getElementById('dS').textContent = S.length;
+  if (S.length) {
+    document.getElementById('dA').textContent = Math.round(S.reduce((a,s)=>a+s.accuracy,0)/S.length)+'%';
+    document.getElementById('dG').textContent = Math.round(S.reduce((a,s)=>a+(s.gaitScore||0),0)/S.length);
+  }
+  const dL = document.getElementById('dList');
+  if (!P.length) {
+    dL.innerHTML='<div class="empty" style="padding:30px 0;"><div class="empty-ic" style="font-size:28px;">👤</div><div style="font-size:12px;color:var(--t3);">No patients registered yet</div></div>';
+    return;
+  }
+  dL.innerHTML = [...P].reverse().slice(0,6).map((p,i) => {
+    const sc = S.filter(s=>s.pid===p.id).length;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--b1);cursor:pointer;transition:padding .13s;" onclick="openDetail('${p.id}')" onmouseover="this.style.paddingLeft='5px'" onmouseout="this.style.paddingLeft='0'">
+      <div class="av ${COL(i)}" style="width:34px;height:34px;font-size:12px;">${INI(p.name)}</div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:500;">${p.name}</div><div style="font-size:11px;color:var(--t2);">${p.condition}</div></div>
+      <div style="font-size:11px;font-family:var(--fm);background:var(--s3);padding:2px 8px;border-radius:100px;color:var(--t2);">${sc} sessions</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+// PATIENTS
+// ════════════════════════════════════════════════════════════
+function openAdd() {
+  ['pn','pa','pth','pnt'].forEach(id=>document.getElementById(id).value='');
+  openM('mAdd');
+}
+
+function savePat() {
+  const name = document.getElementById('pn').value.trim();
+  const age  = parseInt(document.getElementById('pa').value);
+  if (!name || isNaN(age)) { alert('Name and age are required.'); return; }
+  const p = {
+    id: Date.now().toString(), name, age,
+    gender:    document.getElementById('pg').value,
+    condition: document.getElementById('pc').value,
+    therapist: document.getElementById('pth').value.trim(),
+    notes:     document.getElementById('pnt').value.trim(),
+    createdAt: new Date().toISOString(),
+  };
+  APP.patients.push(p); saveP(); closeM('mAdd');
+  renderPats(); fillPSel('#spPat'); fillPSel('#rpPat'); refreshDash();
+  if (APP.serverUp) {
+    fetch(`${API}/api/patients`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:p.name,age:p.age,gender:p.gender,condition:p.condition,therapist:p.therapist,notes:p.notes,photo_url:''})
+    }).catch(()=>{});
+  }
+}
+
+function openEditPat(id) {
+  const p = APP.patients.find(x=>x.id===id); if (!p) return;
+  document.getElementById('editId').value = id;
+  document.getElementById('en').value  = p.name;
+  document.getElementById('ea').value  = p.age;
+  document.getElementById('eg').value  = p.gender;
+  document.getElementById('eth').value = p.therapist||'';
+  document.getElementById('ec').value  = p.condition;
+  document.getElementById('ent').value = p.notes||'';
+  openM('mEdit');
+}
+
+function updatePat() {
+  const id = document.getElementById('editId').value;
+  const p = APP.patients.find(x=>x.id===id); if (!p) return;
+  p.name      = document.getElementById('en').value.trim();
+  p.age       = parseInt(document.getElementById('ea').value);
+  p.gender    = document.getElementById('eg').value;
+  p.therapist = document.getElementById('eth').value.trim();
+  p.condition = document.getElementById('ec').value;
+  p.notes     = document.getElementById('ent').value.trim();
+  saveP(); closeM('mEdit'); renderPats(); openDetail(id);
+}
+
+function delPat(id) {
+  if (!confirm('Delete this patient and ALL session data? This cannot be undone.')) return;
+  APP.patients = APP.patients.filter(p=>p.id!==id);
+  APP.sessions = APP.sessions.filter(s=>s.pid!==id);
+  saveP(); saveS(); renderPats(); refreshDash(); go('patients');
+}
+
+function renderPats() {
+  const q = document.getElementById('psearch').value.toLowerCase();
+  const F = APP.patients.filter(p =>
+    p.name.toLowerCase().includes(q) || p.condition.toLowerCase().includes(q));
+  const g = document.getElementById('pGrid');
+  if (!F.length) {
+    g.innerHTML=`<div class="empty" style="grid-column:1/-1;">
+      <div class="empty-ic">${APP.patients.length?'🔍':'🏥'}</div>
+      <div class="empty-t">${APP.patients.length?'No results found':'No patients registered'}</div>
+      <div class="empty-s">${APP.patients.length?'Try a different search term':'Add your first patient to get started'}</div>
+      ${!APP.patients.length?'<button class="btn btn-p" onclick="openAdd()">+ Add Patient</button>':''}
+    </div>`; return;
+  }
+  g.innerHTML = F.map((p,i) => {
+    const ses = APP.sessions.filter(s=>s.pid===p.id);
+    const avgAcc = ses.length ? Math.round(ses.reduce((a,s)=>a+s.accuracy,0)/ses.length) : 0;
+    const last = ses.length ? new Date(ses[ses.length-1].date).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) : 'Never';
+    return `<div class="pc fade" onclick="openDetail('${p.id}')">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:11px;">
+        <div class="av ${COL(i)}">${INI(p.name)}</div>
+        <div style="flex:1;">
+          <div class="pn">${p.name}</div>
+          <div class="pm">${p.age}y · ${p.gender} · ${p.therapist||'No therapist'}</div>
+          <div class="cond">${p.condition}</div>
+        </div>
+      </div>
+      <div class="ps">
+        <div class="ps-c"><div class="ps-v">${ses.length}</div><div class="ps-l">Sessions</div></div>
+        <div class="ps-c"><div class="ps-v">${avgAcc?avgAcc+'%':'—'}</div><div class="ps-l">Avg Acc</div></div>
+        <div class="ps-c"><div class="ps-v" style="font-size:12px;">${last}</div><div class="ps-l">Last</div></div>
+      </div>
+      <div style="display:flex;gap:6px;" onclick="event.stopPropagation()">
+        <button class="btn btn-s btn-sm" style="flex:1;" onclick="quickPlay('${p.id}')">▷ Play</button>
+        <button class="btn btn-s btn-sm" onclick="openDetail('${p.id}')">📊 History</button>
+        <button class="btn btn-s btn-sm" onclick="openEditPat('${p.id}')">✏</button>
+        <button class="btn btn-d btn-sm" onclick="delPat('${p.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function quickPlay(id) { APP.currentPatientId=id; go('play'); document.getElementById('spPat').value=id; }
+
+// ════════════════════════════════════════════════════════════
+// PATIENT DETAIL + CHARTS
+// ════════════════════════════════════════════════════════════
+let _charts = {};
+function openDetail(id) {
+  const p = APP.patients.find(x=>x.id===id); if (!p) return;
+  APP.currentPatientId = id;
+  const ses = APP.sessions.filter(s=>s.pid===id).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const avgAcc = ses.length ? Math.round(ses.reduce((a,s)=>a+s.accuracy,0)/ses.length) : 0;
+  const avgBal = ses.length ? Math.round(ses.reduce((a,s)=>a+(s.balanceScore||0),0)/ses.length) : 0;
+  const totalSteps = ses.reduce((a,s)=>a+(s.stepCount||0),0);
+  const imp = ses.length>=2 ? Math.round(ses[ses.length-1].accuracy-ses[0].accuracy) : 0;
+
+  document.getElementById('pdContent').innerHTML = `
+    <div class="dh">
+      <div class="dav">${INI(p.name)}</div>
+      <div style="flex:1;">
+        <div class="dn">${p.name}</div>
+        <div class="dm">${p.age} yrs · ${p.gender} · ${p.condition}</div>
+        <div class="dm">Therapist: ${p.therapist||'Not assigned'} · Since: ${new Date(p.createdAt).toLocaleDateString('en-IN')}</div>
+        ${p.notes?`<div class="dm" style="font-style:italic;margin-top:4px;">"${p.notes}"</div>`:''}
+        <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-p btn-sm" onclick="quickPlay('${p.id}')">▷ Start Session</button>
+          <button class="btn btn-s btn-sm" onclick="openEditPat('${p.id}')">✏ Edit</button>
+          <span class="imp-badge ${imp>0?'imp-up':imp<0?'imp-dn':'imp-neu'}">${imp>0?'↑ '+imp+'% accuracy improvement':imp<0?'↓ '+Math.abs(imp)+'% decline':'Baseline established'}</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;min-width:210px;">
+        <div class="ps-c" style="background:var(--s2);border-radius:var(--r1);padding:10px;"><div class="ps-v">${ses.length}</div><div class="ps-l">Sessions</div></div>
+        <div class="ps-c" style="background:var(--s2);border-radius:var(--r1);padding:10px;"><div class="ps-v">${avgAcc?avgAcc+'%':'—'}</div><div class="ps-l">Avg Acc</div></div>
+        <div class="ps-c" style="background:var(--s2);border-radius:var(--r1);padding:10px;"><div class="ps-v">${avgBal||'—'}</div><div class="ps-l">Avg Balance</div></div>
+        <div class="ps-c" style="background:var(--s2);border-radius:var(--r1);padding:10px;"><div class="ps-v">${totalSteps||'—'}</div><div class="ps-l">Total Steps</div></div>
+      </div>
+    </div>
+    ${ses.length>=2?`<div class="cg2">
+      <div class="cw"><div class="ct2">ACCURACY TREND</div><canvas id="chA" height="120"></canvas></div>
+      <div class="cw"><div class="ct2">GAIT &amp; BALANCE</div><canvas id="chM" height="120"></canvas></div>
+    </div>`:''}
+    <div class="card">
+      <div class="card-t">Session History <span class="card-ts">${ses.length} sessions</span></div>
+      ${ses.length?`<div style="overflow-x:auto;">
+      <table class="stbl"><thead><tr>
+        <th>DATE</th><th>EXERCISE</th><th>SCORE</th><th>ACCURACY</th>
+        <th>STEPS</th><th>GAIT</th><th>BALANCE</th><th>QUALITY</th><th>CADENCE</th><th>DURATION</th>
+      </tr></thead><tbody>
+      ${[...ses].reverse().map(s=>`<tr>
+        <td>${new Date(s.date).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})}</td>
+        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.exerciseName||'—'}</td>
+        <td style="font-family:var(--fm);color:var(--c);">${(s.score||0).toLocaleString()}</td>
+        <td><div class="acc-bar"><div class="acc-track"><div class="acc-fill" style="width:${s.accuracy}%;background:${s.accuracy>=70?'var(--g)':s.accuracy>=50?'var(--a)':'var(--r)'}"></div></div><span style="font-family:var(--fm);font-size:11px;">${Math.round(s.accuracy)}%</span></div></td>
+        <td style="font-family:var(--fm);">${s.stepCount||0}</td>
+        <td style="font-family:var(--fm);">${s.gaitScore?Math.round(s.gaitScore):'—'}</td>
+        <td style="font-family:var(--fm);">${s.balanceScore?Math.round(s.balanceScore):'—'}</td>
+        <td style="font-family:var(--fm);">${s.qualityScore?Math.round(s.qualityScore):'—'}</td>
+        <td style="font-family:var(--fm);">${s.cadence?Math.round(s.cadence)+'/m':'—'}</td>
+        <td style="font-family:var(--fm);">${s.duration||60}s</td>
+      </tr>`).join('')}</tbody></table></div>`:
+      `<div class="empty" style="padding:36px 0;"><div class="empty-ic">📊</div><div class="empty-t">No sessions yet</div><div class="empty-s">Start a session to see progress here</div><button class="btn btn-p" onclick="quickPlay('${p.id}')">▷ Start First Session</button></div>`}
+    </div>`;
+
+  go('pdetail');
+  if (ses.length>=2) {
+    setTimeout(()=>{
+      const L = ses.map((_,i)=>'S'+(i+1));
+      mkChart('chA',L,[{label:'Accuracy %',data:ses.map(s=>Math.round(s.accuracy)),col:'var(--c)'}]);
+      mkChart('chM',L,[
+        {label:'Gait',   data:ses.map(s=>Math.round(s.gaitScore||0)),    col:'var(--v)'},
+        {label:'Balance',data:ses.map(s=>Math.round(s.balanceScore||0)), col:'var(--g)'},
+      ]);
+    },60);
+  }
+}
+
+function mkChart(id, labels, datasets) {
+  if (_charts[id]) _charts[id].destroy();
+  const el=document.getElementById(id); if(!el) return;
+  _charts[id]=new Chart(el.getContext('2d'),{type:'line',data:{labels,datasets:datasets.map(d=>({
+    label:d.label,data:d.data,borderColor:d.col,
+    backgroundColor:d.col.replace('var(--','rgba(').replace(')',',0.07)'),
+    tension:.4,pointRadius:3,pointBackgroundColor:d.col,borderWidth:2
+  }))},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#7a80a0',font:{family:'JetBrains Mono',size:10}}}},
+    scales:{x:{ticks:{color:'#40455f',font:{family:'JetBrains Mono',size:9}},grid:{color:'rgba(255,255,255,0.03)'}},
+             y:{ticks:{color:'#40455f',font:{family:'JetBrains Mono',size:9}},grid:{color:'rgba(255,255,255,0.03)'},min:0,max:100}}}});
+}
+
+// ════════════════════════════════════════════════════════════
+// REPORTS VIEW
+// ════════════════════════════════════════════════════════════
+async function loadReport() {
+  const id = document.getElementById('rpPat').value; if (!id) return;
+  const p  = APP.patients.find(x=>x.id===id);
+  const ses= APP.sessions.filter(s=>s.pid===id).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const rc = document.getElementById('reportContent');
+
+  if (!ses.length) {
+    rc.innerHTML='<div class="empty"><div class="empty-ic">📭</div><div class="empty-t">No sessions for this patient</div></div>';
+    return;
+  }
+
+  const avgAcc=Math.round(ses.reduce((a,s)=>a+s.accuracy,0)/ses.length);
+  const avgGait=Math.round(ses.reduce((a,s)=>a+(s.gaitScore||0),0)/ses.length);
+  const avgBal=Math.round(ses.reduce((a,s)=>a+(s.balanceScore||0),0)/ses.length);
+  const totalSteps=ses.reduce((a,s)=>a+(s.stepCount||0),0);
+  const imp=ses.length>=2?Math.round(ses[ses.length-1].accuracy-ses[0].accuracy):0;
+  const best=ses.reduce((a,b)=>b.accuracy>a.accuracy?b:a,ses[0]);
+
+  rc.innerHTML=`
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;">
+        <div class="dav">${INI(p.name)}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;">${p.name}</div>
+          <div style="font-size:13px;color:var(--t2);">${p.age}y · ${p.condition} · ${p.therapist||'No therapist'}</div>
+          <div style="font-size:12px;color:var(--t3);margin-top:3px;">Report generated: ${new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'})}</div>
+        </div>
+        <div style="margin-left:auto;">
+          <span class="imp-badge ${imp>0?'imp-up':imp<0?'imp-dn':'imp-neu'}" style="font-size:13px;">${imp>0?'↑ '+imp+'% improvement':imp<0?'↓ '+Math.abs(imp)+'% decline':'Stable'}</span>
+        </div>
+      </div>
+      <div class="sg" style="grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:0;">
+        <div class="sc c"><div class="sc-l">SESSIONS</div><div class="sc-v c">${ses.length}</div></div>
+        <div class="sc g"><div class="sc-l">AVG ACCURACY</div><div class="sc-v g">${avgAcc}%</div></div>
+        <div class="sc v"><div class="sc-l">AVG GAIT</div><div class="sc-v v">${avgGait}</div></div>
+        <div class="sc a"><div class="sc-l">AVG BALANCE</div><div class="sc-v a">${avgBal}</div></div>
+        <div class="sc c"><div class="sc-l">TOTAL STEPS</div><div class="sc-v c">${totalSteps.toLocaleString()}</div></div>
+      </div>
+    </div>
+    ${ses.length>=2?`
+    <div class="cg2" style="grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;">
+      <div class="cw"><div class="ct2">ACCURACY OVER TIME</div><canvas id="rpChA" height="150"></canvas></div>
+      <div class="cw"><div class="ct2">GAIT &amp; BALANCE</div><canvas id="rpChM" height="150"></canvas></div>
+      <div class="cw"><div class="ct2">STEPS PER SESSION</div><canvas id="rpChS" height="150"></canvas></div>
+    </div>`:''}
+    <div class="card">
+      <div class="card-t">Clinical Notes — Best Session</div>
+      <div style="font-size:13px;color:var(--t2);padding:8px 0;">
+        Best session: <strong style="color:var(--t1);">${Math.round(best.accuracy)}% accuracy</strong>
+        on ${new Date(best.date).toLocaleDateString('en-IN')} · ${best.stepCount||0} steps · 
+        ${best.exerciseName||'Unknown exercise'}
+        ${best.notes?`<br><em>"${best.notes}"</em>`:''}
+      </div>
+    </div>`;
+
+  if (ses.length>=2) {
+    setTimeout(()=>{
+      const L = ses.map((_,i)=>'S'+(i+1));
+      mkChart('rpChA',L,[{label:'Accuracy',data:ses.map(s=>Math.round(s.accuracy)),col:'var(--c)'}]);
+      mkChart('rpChM',L,[{label:'Gait',data:ses.map(s=>Math.round(s.gaitScore||0)),col:'var(--v)'},{label:'Balance',data:ses.map(s=>Math.round(s.balanceScore||0)),col:'var(--g)'}]);
+      mkChart('rpChS',L,[{label:'Steps',data:ses.map(s=>s.stepCount||0),col:'var(--a)'}]);
+    },60);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+function fillPSel(sel) {
+  const el = document.querySelector(sel); if (!el) return;
+  const v = el.value;
+  el.innerHTML = sel.includes('rp') ?
+    '<option value="">— Select patient —</option>' :
+    '<option value="">— Demo mode —</option>';
+  el.innerHTML += APP.patients.map(p=>`<option value="${p.id}">${p.name} · ${p.condition}</option>`).join('');
+  if (v) el.value = v;
+  if (APP.currentPatientId) el.value = APP.currentPatientId;
+}
+
+function setDur(d) {
+  APP.sessionDuration=d;
+  [60,120,180,300].forEach(v=>document.getElementById('d'+v).classList.toggle('on',v===d));
+}
+
+// ════════════════════════════════════════════════════════════
+// LAUNCH SESSION
+// ════════════════════════════════════════════════════════════
+async function launch() {
+  if (!APP.currentExercise) { alert('Please select an exercise first.'); return; }
+  APP.currentPatientId = document.getElementById('spPat').value || null;
+
+  if (!APP.stream) {
+    try {
+      APP.stream = await navigator.mediaDevices.getUserMedia({
+        video: { width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }
+      });
+    } catch(e) { alert('Camera access denied. Please grant camera permission.'); return; }
+  }
+
+  go('game');
+  setupCanvas();
+  document.getElementById('gvid').srcObject = APP.stream;
+  document.getElementById('gvid').play();
+
+  // Set body mode tag
+  const bm = APP.currentExercise.body_mode;
+  document.getElementById('modeTagGame').textContent = bm.toUpperCase()+' BODY';
+
+  if (APP.mode==='mediapipe') connectWS();
+  else startWebcam();
+  doCountdown();
+}
+
+// ════════════════════════════════════════════════════════════
+// CANVAS
+// ════════════════════════════════════════════════════════════
+let canvas, ctx, W, H, animId, timerIv;
+function setupCanvas() {
+  canvas = document.getElementById('gameCanvas');
+  const a = canvas.parentElement;
+  W = canvas.width  = a.clientWidth;
+  H = canvas.height = a.clientHeight;
+  ctx = canvas.getContext('2d');
+}
+
+// ════════════════════════════════════════════════════════════
+// WEBSOCKET
+// ════════════════════════════════════════════════════════════
+function connectWS() {
+  try {
+    APP.ws = new WebSocket(WS_URL);
+    APP.ws.onopen = () => {
+      APP.ws.send(JSON.stringify({type:'reset', body_mode: APP.currentExercise?.body_mode||'full'}));
+      setPM('mediapipe');
+      startFSend();
+    };
+    APP.ws.onclose = () => { APP.ws=null; startWebcam(); };
+    APP.ws.onmessage = e => handleWS(JSON.parse(e.data));
+    APP.ws.onerror   = () => { APP.ws=null; startWebcam(); };
+  } catch(e) { startWebcam(); }
+}
+
+function startFSend() {
+  const v = document.getElementById('gvid');
+  const oc = document.createElement('canvas'); oc.width=640; oc.height=480;
+  const ox = oc.getContext('2d');
+  APP.fSendIv = setInterval(()=>{
+    if (!APP.ws||APP.ws.readyState!==1) return;
+    ox.drawImage(v,0,0,640,480);
+    APP.ws.send(JSON.stringify({type:'frame',frame:oc.toDataURL('image/jpeg',.78)}));
+  },85); // ~12fps
+}
+
+function handleWS(d) {
+  if (d.type==='pose') {
+    APP.rawCx = d.cursor_x; APP.rawCy = d.cursor_y;
+    APP.leftFoot   = d.left_foot;
+    APP.rightFoot  = d.right_foot;
+    APP.leftAnkle  = d.left_ankle;
+    APP.rightAnkle = d.right_ankle;
+    APP.leftWrist  = d.left_wrist;
+    APP.rightWrist = d.right_wrist;
+    APP.balanceScore   = d.balance_score||0;
+    APP.gaitScore      = d.gait_score||0;
+    APP.qualityScore   = d.exercise_quality||100;
+    APP.angles         = d.angles||{};
+    APP.poseOk         = d.visibility >= 0.42;
+    APP.stepCount      = d.step_count||0;
+    APP.cadence        = d.cadence||0;
+    if (d.rom) APP.lastROM = d.rom;
+
+    // buffers for session averages
+    if (APP.running) {
+      if (d.balance_score>0) APP.balanceBuf.push(d.balance_score);
+      if (d.gait_score>0)    APP.gaitBuf.push(d.gait_score);
+      if (d.exercise_quality>0) APP.qualityBuf.push(d.exercise_quality);
+    }
+
+    // update HUD angle panel
+    const a = d.angles||{};
+    setAng('av_lk','ab_lk', a.left_knee,  180,'var(--c)');
+    setAng('av_rk','ab_rk', a.right_knee, 180,'var(--c)');
+    setAng('av_lh','ab_lh', a.left_hip,   180,'var(--v)');
+    setAng('av_rh','ab_rh', a.right_hip,  180,'var(--v)');
+    setAng('av_tr','ab_tr', a.trunk,        45,'var(--g)');
+
+    document.getElementById('hBl').textContent = Math.round(d.balance_score||0);
+    document.getElementById('hSt').textContent = d.step_count||0;
+    document.getElementById('pq').textContent  = 'Vis:'+d.visibility;
+    document.getElementById('pq').style.color  = d.visibility>0.55?'var(--g)':d.visibility>0.35?'var(--a)':'var(--r)';
+
+    if (d.landmarks) drawSkel(d.landmarks);
+  } else if (d.type==='no_pose') {
+    APP.poseOk=false;
+    document.getElementById('hFb').textContent = d.message||'No pose detected';
+    document.getElementById('pq').textContent  = 'No body';
+    document.getElementById('pq').style.color  = 'var(--r)';
+  } else if (d.type==='summary') {
+    APP._pythonSummary = d;
+  }
+}
+
+function setAng(vid,bid,val,maxA,col){
+  if(val===undefined) return;
+  document.getElementById(vid).textContent=Math.round(val)+'°';
+  const p=Math.min(100,Math.round(val/maxA*100));
+  const el=document.getElementById(bid);
+  el.style.width=p+'%'; el.style.background=col;
+}
+
+// ════════════════════════════════════════════════════════════
+// SKELETON OVERLAY
+// ════════════════════════════════════════════════════════════
+const SKEL_CONN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[27,31],[24,26],[26,28],[28,30],[28,32]];
+const LEG_IDX=[23,24,25,26,27,28,29,30,31,32];
+const ARM_IDX=[11,12,13,14,15,16];
+const LEG_CONN=[[23,24],[23,25],[25,27],[27,29],[27,31],[24,26],[26,28],[28,30],[28,32]];
+const ARM_CONN=[[11,12],[11,13],[13,15],[12,14],[14,16]];
+
+function drawSkel(lm) {
+  const sc=document.getElementById('skelCanvas'); sc.width=196; sc.height=148;
+  const scx=sc.getContext('2d'); scx.clearRect(0,0,196,148);
+  const bm=APP.currentExercise?.body_mode||'full';
+  const conns  = bm==='leg'?LEG_CONN:bm==='arm'?ARM_CONN:SKEL_CONN;
+  const joints = bm==='leg'?LEG_IDX:bm==='arm'?ARM_IDX:LEG_IDX.concat(ARM_IDX);
+
+  scx.strokeStyle='rgba(124,92,252,.75)'; scx.lineWidth=1.5;
+  for(const[a,b] of conns){
+    if(lm[a].vis<0.3||lm[b].vis<0.3) continue;
+    scx.beginPath();
+    scx.moveTo((1-lm[a].x)*196,lm[a].y*148);
+    scx.lineTo((1-lm[b].x)*196,lm[b].y*148);
+    scx.stroke();
+  }
+  for(const idx of joints){
+    if(lm[idx].vis<0.3) continue;
+    scx.fillStyle=idx>=27?'var(--c)':'rgba(124,92,252,.9)';
+    scx.beginPath(); scx.arc((1-lm[idx].x)*196,lm[idx].y*148,idx>=27?4:3,0,Math.PI*2); scx.fill();
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// WEBCAM OPTICAL FLOW FALLBACK
+// ════════════════════════════════════════════════════════════
+function startWebcam() {
+  setPM('webcam');
+  const v=document.getElementById('gvid');
+  const oc=document.createElement('canvas'); oc.width=48; oc.height=36;
+  const ox=oc.getContext('2d');
+  function loop(){
+    if(!APP.running){requestAnimationFrame(loop);return;}
+    ox.drawImage(v,0,0,48,36);
+    const fr=ox.getImageData(0,0,48,36).data;
+    if(APP.prevFrame){
+      let tw=0,sx=0,sy=0;
+      for(let y=0;y<36;y++) for(let x=0;x<48;x++){
+        const i=(y*48+x)*4;
+        const d=Math.abs(fr[i]-APP.prevFrame[i])+Math.abs(fr[i+1]-APP.prevFrame[i+1])+Math.abs(fr[i+2]-APP.prevFrame[i+2]);
+        if(d>22){tw+=d;sx+=x*d;sy+=y*d;}
+      }
+      if(tw>600){APP.rawCx=1-sx/tw/48; APP.rawCy=sy/tw/36;}
+    }
+    APP.prevFrame=fr.slice();
+    requestAnimationFrame(loop);
+  }
+  setTimeout(loop,600);
+}
+
+function setPM(m) {
+  document.getElementById('pq').textContent = m==='mediapipe'?'MediaPipe':'Webcam';
+  document.getElementById('pq').style.color = m==='mediapipe'?'var(--g)':'var(--a)';
+  const modeLabel = document.getElementById('modeLabel');
+  if (modeLabel) modeLabel.textContent = m==='mediapipe'?'MediaPipe mode':'Webcam mode';
+}
+
+// ════════════════════════════════════════════════════════════
+// COUNTDOWN
+// ════════════════════════════════════════════════════════════
+function doCountdown() {
+  const ov=document.getElementById('overlay'); ov.style.display='flex';
+  document.getElementById('hudNm').textContent = (APP.currentExercise?.name||'EXERCISE').toUpperCase().slice(0,20);
+  document.getElementById('ovT').textContent = APP.currentPatientId
+    ? 'Patient: '+APP.patients.find(p=>p.id===APP.currentPatientId)?.name
+    : 'Demo session — no patient selected';
+  document.getElementById('ovS').textContent =
+    APP.currentExercise?.description || 'Move to hit the targets';
+  let n=3; document.getElementById('ovN').textContent=n;
+  const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);ov.style.display='none';beginGame();}else document.getElementById('ovN').textContent=n;},1000);
+}
+
+// ════════════════════════════════════════════════════════════
+// ═══════════════  FOOTPRINT PATH GAME  ════════════════════
+// ════════════════════════════════════════════════════════════
+/*
+ DESIGN
+ ──────────────────────────────────────────────────────────
+ • A 280px-wide lane in the centre of the screen.
+ • Footprint pairs (L, R) spawn at the top and scroll down.
+ • Each footprint is a circle with a shoe emoji inside.
+ • BLUE circle  = correct step  → +100 × combo
+ • RED circle   = trap step     → −80, reset combo
+ • Scrolling speed adapts to patient cadence from MediaPipe.
+ • Left foot markers track left_foot landmark (or cursor X<0.5).
+ • Right foot markers track right_foot landmark (or cursor X>0.5).
+ • Adaptive difficulty: more red circles and faster scroll at higher levels.
+*/
+
+const LANE_W = 300;
+const FP_R = 40;
+const FP_SPACE = 145;
+const BASE_SPD = 108;
+const RED_PROB = [0,.08,.14,.2,.26];
+
+let fps=[], parts=[], targets=[];
+let scrollY=0, lastSpawnAt=-FP_SPACE, spawnSeq=0, lastFrameT=0, scrollSpd=BASE_SPD;
+const GAME = {
+  lastTargetSpawnAt: 0,
+  holdSeconds: 0,
+  rhythmWindow: [],
+  squatRepLock: false,
+  armRepLock: false,
+  fullBodySeq: 0,
+  feedback: 'Move to hit the targets',
+};
+
+function beginGame() {
+  APP.score=0;APP.hits=0;APP.misses=0;APP.combo=1;
+  APP.timeLeft=APP.sessionDuration; APP.diffLevel=1;
+  APP.balanceScore=0;APP.gaitScore=0;APP.qualityScore=0;APP.cadence=0;APP.stepCount=0;
+  APP.sessionStart=Date.now();
+  APP.gaitBuf=[];APP.balanceBuf=[];APP.qualityBuf=[];
+  APP.lastROM={}; APP._pythonSummary=null;
+  APP.running=true;
+  fps=[];targets=[];parts=[];
+  scrollY=0;lastSpawnAt=-FP_SPACE;spawnSeq=0;scrollSpd=BASE_SPD;
+  GAME.lastTargetSpawnAt=0;
+  GAME.holdSeconds=0;
+  GAME.rhythmWindow=[];
+  GAME.squatRepLock=false;
+  GAME.armRepLock=false;
+  GAME.fullBodySeq=0;
+  GAME.feedback='Move to hit the targets';
+  updateHUD();
+
+  timerIv=setInterval(()=>{
+    APP.timeLeft--;
+    document.getElementById('hTm').textContent=APP.timeLeft+'s';
+    document.getElementById('hpf').style.width=(APP.timeLeft/APP.sessionDuration*100)+'%';
+    APP.diffLevel=Math.min(4,1+Math.floor((APP.sessionDuration-APP.timeLeft)/(APP.sessionDuration/4)));
+    document.getElementById('dtag').textContent='LVL '+APP.diffLevel;
+    if(APP.timeLeft<=0) endGame();
+  },1000);
+
+  lastFrameT=performance.now(); gameLoop();
+}
+
+function gameLoop() {
+  if(!APP.running) return;
+  const now=performance.now();
+  const dt=Math.min((now-lastFrameT)/1000,.05);
+  lastFrameT=now;
+
+  // smooth cursor
+  APP.cx+=(APP.rawCx-APP.cx)*.14;
+  APP.cy+=(APP.rawCy-APP.cy)*.14;
+
+  // adapt speed to cadence
+  if(APP.cadence>5) scrollSpd=BASE_SPD+Math.min(68,Math.max(0,(APP.cadence-48))*0.86);
+
+  // scroll
+  const spd=scrollSpd*(1+(APP.diffLevel-1)*.15)*dt;
+  scrollY+=spd;
+
+  const exId = APP.currentExercise?.id || 1;
+  const isGait = exId===1 || exId===2;
+
+  if (isGait) {
+    while(scrollY-lastSpawnAt>=FP_SPACE){ lastSpawnAt+=FP_SPACE; spawnFP(lastSpawnAt); }
+    for(const fp of fps) fp.y=H*.08+(scrollY-fp.spawnAt);
+  }
+
+  // hit detection using body-mode-appropriate landmark
+  const bm=APP.currentExercise?.body_mode||'full';
+  let lx,ly,rx,ry;
+  if(bm==='arm'){
+    lx=APP.leftWrist.x*W;  ly=APP.leftWrist.y*H;
+    rx=APP.rightWrist.x*W; ry=APP.rightWrist.y*H;
+  } else {
+    lx=APP.leftFoot.x*W;  ly=APP.leftFoot.y*H;
+    rx=APP.rightFoot.x*W; ry=APP.rightFoot.y*H;
+  }
+  // fallback if pose not detected — use cursor split
+  if(!APP.poseOk||(!APP.serverUp)){
+    lx=APP.cx<.5?APP.cx*W*2:APP.cx*W*.4; ly=APP.cy*H;
+    rx=APP.cx>=.5?APP.cx*W:APP.cx*W*.6+W*.4; ry=APP.cy*H;
+  }
+
+  if (isGait) {
+    for(let i=fps.length-1;i>=0;i--){
+      const fp=fps[i]; if(fp.hit||fp.missed) continue;
+      const dist=fp.side==='L'?Math.hypot(lx-fp.x,ly-fp.y):Math.hypot(rx-fp.x,ry-fp.y);
+      if(dist<FP_R*1.3){
+        fp.hit=true;
+        if(fp.isRed) onRed(fp);
+        else onBlue(fp, exId===2 ? 1.1 : 1.0);
+      }
+      if(fp.y>H+FP_R*2){ if(!fp.hit){fp.missed=true;if(!fp.isRed)onBlueMiss(fp);} fps.splice(i,1); }
+    }
+    applyGaitTherapyLogic(dt, exId);
+  } else {
+    runTargetGame(dt, exId, lx, ly, rx, ry);
+  }
+
+  // render
+  ctx.clearRect(0,0,W,H);
+  drawBg2();
+  if (isGait) {
+    drawLane2();
+    for(const fp of fps) drawFP(fp);
+  } else {
+    drawTargetPlayfield(exId);
+    for (const t of targets) drawTarget(t);
+  }
+  drawFeetMark(lx,ly,'L'); drawFeetMark(rx,ry,'R');
+  drawParts(dt);
+
+  // feedback
+  const fb=getFB();
+  if(fb) document.getElementById('hFb').textContent=fb;
+
+  animId=requestAnimationFrame(gameLoop);
+}
+
+function spawnFP(atY){
+  spawnSeq++;
+  const side=spawnSeq%2===0?'L':'R';
+  const lx=W/2-LANE_W/2;
+  const x=side==='L'
+    ?(APP.currentExercise?.id===2?lx+LANE_W*.12:lx+LANE_W*.26)
+    :(APP.currentExercise?.id===2?lx+LANE_W*.88:lx+LANE_W*.74);
+  const isRed=Math.random()<RED_PROB[Math.min(APP.diffLevel,4)];
+  fps.push({x,y:H*.08,spawnAt:atY,side,isRed,hit:false,missed:false,seq:spawnSeq,ripple:0,phase:Math.random()*Math.PI*2,goalTime:performance.now()+((atY+120)/Math.max(scrollSpd,1))*1000});
+}
+
+function drawBg2(){
+  ctx.strokeStyle='rgba(255,255,255,0.025)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=65){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=65){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const vg=ctx.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.88);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+}
+
+function drawLane2(){
+  const lx=W/2-LANE_W/2;
+  ctx.fillStyle='rgba(255,255,255,.025)'; ctx.fillRect(lx,0,LANE_W,H);
+  ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(lx,0);ctx.lineTo(lx,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(lx+LANE_W,0);ctx.lineTo(lx+LANE_W,H);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.04)'; ctx.lineWidth=1; ctx.setLineDash([10,12]);
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,.1)';
+  ctx.font='600 10px JetBrains Mono'; ctx.textAlign='center';
+  ctx.fillText('L',lx+LANE_W*.26,H-16);
+  ctx.fillText('R',lx+LANE_W*.74,H-16);
+}
+
+function drawTargetPlayfield(exId){
+  if (exId===3) {
+    ctx.strokeStyle='rgba(0,200,140,.2)';
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(W/2, H/2, Math.min(W,H)*0.24, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle='rgba(0,200,140,.18)';
+    ctx.beginPath();
+    ctx.arc(W/2, H/2, Math.min(W,H)*0.09, 0, Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawFP(fp){
+  const prog=fp.ripple>0?1:1;
+  const pulse=.9+.1*Math.sin(fp.phase+(performance.now()*.003));
+  const r=FP_R*pulse;
+  const col=fp.isRed?[244,63,94]:[0,217,245];
+  const cs=`rgba(${col[0]},${col[1]},${col[2]},`;
+
+  ctx.save();
+  // glow
+  const gr=ctx.createRadialGradient(fp.x,fp.y,0,fp.x,fp.y,r*2.2);
+  gr.addColorStop(0,cs+'.18)'); gr.addColorStop(1,cs+'0)');
+  ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(fp.x,fp.y,r*2.2,0,Math.PI*2); ctx.fill();
+  // fill
+  const fg=ctx.createRadialGradient(fp.x,fp.y,0,fp.x,fp.y,r);
+  fg.addColorStop(0,cs+'.28)'); fg.addColorStop(1,cs+'.06)');
+  ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(fp.x,fp.y,r,0,Math.PI*2); ctx.fill();
+  // border
+  ctx.strokeStyle=`rgb(${col[0]},${col[1]},${col[2]})`; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(fp.x,fp.y,r,0,Math.PI*2); ctx.stroke();
+  // shoe emoji
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=`${Math.floor(r*.9)}px serif`;
+  ctx.save();
+  if(fp.side==='L'){ctx.scale(-1,1); ctx.fillText('👟',-fp.x,fp.y);}
+  else ctx.fillText('👟',fp.x,fp.y);
+  ctx.restore();
+  // side label
+  ctx.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`;
+  ctx.font='600 10px JetBrains Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(fp.side,fp.x,fp.y+r+13);
+  // red X
+  if(fp.isRed){
+    ctx.strokeStyle='rgba(244,63,94,.75)'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(fp.x-11,fp.y-11);ctx.lineTo(fp.x+11,fp.y+11);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(fp.x+11,fp.y-11);ctx.lineTo(fp.x-11,fp.y+11);ctx.stroke();
+  }
+  // ripple
+  if(fp.ripple>0){
+    ctx.strokeStyle=cs+(fp.ripple*.7)+')'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(fp.x,fp.y,r*(1.4+fp.ripple*.6),0,Math.PI*2); ctx.stroke();
+    fp.ripple=Math.max(0,fp.ripple-.07);
+  }
+  ctx.restore();
+}
+
+function drawFeetMark(x,y,label){
+  ctx.save();
+  ctx.strokeStyle='rgba(0,217,245,.7)'; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.arc(x,y,20,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(0,217,245,.18)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(x,y,32,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle='rgba(0,217,245,.5)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x-9,y);ctx.lineTo(x+9,y); ctx.moveTo(x,y-9);ctx.lineTo(x,y+9); ctx.stroke();
+  ctx.fillStyle='rgba(0,217,245,.7)'; ctx.font='600 9px JetBrains Mono';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(label,x,y+30);
+  ctx.restore();
+}
+
+function spawnTarget(exId){
+  const now = performance.now();
+  const spawnGap = exId===6 ? 820 : exId===5 ? 980 : exId===4 ? 1150 : 900;
+  if (now - GAME.lastTargetSpawnAt < spawnGap) return;
+  GAME.lastTargetSpawnAt = now;
+
+  const isTrap = exId!==3 && Math.random() < RED_PROB[Math.min(APP.diffLevel,4)] * 0.65;
+  let tx = W*0.5, ty = H*0.5;
+  if (exId===3) {
+    const a = Math.random()*Math.PI*2;
+    const r = Math.min(W,H)*(0.18 + Math.random()*0.1);
+    tx = W*0.5 + Math.cos(a)*r;
+    ty = H*0.5 + Math.sin(a)*r;
+  } else if (exId===4) {
+    tx = W*(0.25 + Math.random()*0.5);
+    ty = H*(0.62 + Math.random()*0.26);
+  } else if (exId===5) {
+    tx = W*(0.2 + Math.random()*0.6);
+    ty = H*(0.10 + Math.random()*0.3);
+  } else {
+    tx = W*(0.15 + Math.random()*0.7);
+    ty = H*(0.1 + Math.random()*0.75);
+  }
+  if (exId===6) {
+    const seqPos = GAME.fullBodySeq % 4;
+    GAME.fullBodySeq++;
+    const map = [
+      {x:0.22,y:0.22},{x:0.78,y:0.22},{x:0.25,y:0.78},{x:0.75,y:0.78}
+    ][seqPos];
+    tx = W*map.x; ty = H*map.y;
+  }
+  targets.push({x:tx,y:ty,r:exId===6?40:36,isTrap,life:2.6,hit:false});
+}
+
+function runTargetGame(dt, exId, lx, ly, rx, ry){
+  if (exId!==3) spawnTarget(exId);
+  const cx = (lx + rx) / 2;
+  const cy = (ly + ry) / 2;
+
+  if (exId===3) {
+    const outer = Math.min(W,H)*0.24;
+    const centerDist = Math.hypot(cx-W/2, cy-H/2);
+    const inside = centerDist < outer;
+    if (inside) {
+      const bonus = centerDist < outer*0.45 ? 1.4 : 1.0;
+      APP.score += Math.round(Math.max(1,(APP.balanceScore||50)/32)*bonus);
+      APP.hits += dt > 0 ? 0.16 : 0;
+      GAME.holdSeconds += dt;
+      if (GAME.holdSeconds >= 4) {
+        APP.score += 140;
+        APP.combo = Math.min(APP.combo+1, 12);
+        GAME.feedback = 'Great static hold! Keep breathing steady';
+        GAME.holdSeconds = 0;
+      }
+    } else {
+      APP.misses += dt > 0 ? 0.12 : 0;
+      GAME.holdSeconds = 0;
+    }
+    applySquatLogic(exId);
+    applyArmLogic(exId);
+  }
+
+  if (exId===4) applySquatLogic(exId);
+  if (exId===5) applyArmLogic(exId);
+
+  for(let i=targets.length-1;i>=0;i--){
+    const t = targets[i];
+    t.life -= dt;
+    const hitL = Math.hypot(lx-t.x, ly-t.y) < t.r*1.05;
+    const hitR = Math.hypot(rx-t.x, ry-t.y) < t.r*1.05;
+    const hitC = Math.hypot(cx-t.x, cy-t.y) < t.r*1.05;
+    const hit = exId===3 ? hitC : (hitL || hitR);
+    if (hit && !t.hit) {
+      t.hit = true;
+      if (t.isTrap) onRed(t);
+      else onBlue(t, exId===6?1.15:1.0);
+      targets.splice(i,1);
+      continue;
+    }
+    if (t.life <= 0) {
+      if (!t.isTrap) onBlueMiss(t);
+      targets.splice(i,1);
+    }
+  }
+
+  updateHUD();
+}
+
+function applyGaitTherapyLogic(dt, exId){
+  const targetCad = exId===1 ? 62 : 54;
+  const cadErr = Math.abs((APP.cadence||0) - targetCad);
+  const rhythmScore = Math.max(0, 100 - cadErr*1.8);
+  GAME.rhythmWindow.push(rhythmScore);
+  if (GAME.rhythmWindow.length > 45) GAME.rhythmWindow.shift();
+  const avgRhythm = GAME.rhythmWindow.length ? GAME.rhythmWindow.reduce((a,b)=>a+b,0)/GAME.rhythmWindow.length : 0;
+
+  if (avgRhythm > 70 && APP.poseOk) {
+    APP.score += Math.max(0, Math.round(dt*15));
+  }
+  if ((APP.angles.trunk||0) > 18) {
+    APP.score = Math.max(0, APP.score - Math.round(dt*20));
+    GAME.feedback = 'Reduce trunk lean for safer gait pattern';
+  } else if (avgRhythm > 80) {
+    GAME.feedback = 'Excellent cadence consistency';
+  }
+}
+
+function applySquatLogic(exId){
+  if (exId!==4) return;
+  const lk = APP.angles.left_knee || 180;
+  const rk = APP.angles.right_knee || 180;
+  const meanKnee = (lk + rk) / 2;
+  const down = meanKnee < 118;
+  const up = meanKnee > 156;
+
+  if (down && !GAME.squatRepLock) {
+    GAME.squatRepLock = true;
+    APP.combo = Math.min(APP.combo+1, 12);
+    APP.hits += 1;
+    APP.score += Math.round(90 * APP.combo * (APP.poseOk?1.0:0.75));
+    GAME.feedback = 'Deep squat reached, now stand tall';
+  } else if (up && GAME.squatRepLock) {
+    GAME.squatRepLock = false;
+  }
+}
+
+function applyArmLogic(exId){
+  if (exId!==5) return;
+  const ls = APP.angles.left_shoulder || 0;
+  const rs = APP.angles.right_shoulder || 0;
+  const overhead = ls > 112 && rs > 112;
+  const lowered = ls < 85 && rs < 85;
+
+  if (overhead && !GAME.armRepLock) {
+    GAME.armRepLock = true;
+    APP.combo = Math.min(APP.combo+1, 12);
+    APP.hits += 1;
+    APP.score += Math.round(95 * APP.combo);
+    GAME.feedback = 'Great shoulder elevation - controlled lowering';
+  } else if (lowered && GAME.armRepLock) {
+    GAME.armRepLock = false;
+  }
+}
+
+function drawTarget(t){
+  const col = t.isTrap ? [244,63,94] : [0,217,245];
+  const cs=`rgba(${col[0]},${col[1]},${col[2]},`;
+  const r=t.r*(0.95+Math.sin(performance.now()*0.004)*0.06);
+  ctx.save();
+  const g=ctx.createRadialGradient(t.x,t.y,0,t.x,t.y,r*2.1);
+  g.addColorStop(0,cs+'.2)'); g.addColorStop(1,cs+'0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(t.x,t.y,r*2.1,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=`rgb(${col[0]},${col[1]},${col[2]})`; ctx.lineWidth=2.4;
+  ctx.beginPath(); ctx.arc(t.x,t.y,r,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle=`rgb(${col[0]},${col[1]},${col[2]})`;
+  ctx.font='600 12px JetBrains Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(t.isTrap?'X':'GO',t.x,t.y);
+  ctx.restore();
+}
+
+function drawParts(dt){
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.x+=p.vx*dt*60; p.y+=p.vy*dt*60; p.vy+=.22*dt*60; p.life-=dt*60*2.1;
+    if(p.life<=0){parts.splice(i,1);continue;}
+    ctx.save(); ctx.globalAlpha=p.life/80;
+    ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function spawnParts(x,y,col,n){
+  for(let i=0;i<n;i++){const a=(Math.PI*2/n)*i,sp=2+Math.random()*5;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,r:2+Math.random()*3.5,col,life:75+Math.random()*45});}
+}
+
+// hit/miss
+function onBlue(fp, qualityMul=1){
+  APP.hits++;
+  APP.combo=Math.min(APP.combo+1,12);
+  APP.score+=Math.round(100*APP.combo*qualityMul);
+  fp.ripple=1;
+  updateHUD();
+  spawnParts(fp.x,fp.y,'#00d9f5',18);
+  pop(fp.x,fp.y,APP.combo>2?`×${APP.combo} COMBO!`:`+${Math.round(100*APP.combo*qualityMul)}`,'var(--a)');
+}
+function onBlueMiss(fp){APP.misses++;APP.combo=1;APP.score=Math.max(0,APP.score-50);updateHUD();pop(fp.x,fp.y,'MISS!','var(--r)');}
+function onRed(fp){APP.misses++;APP.combo=1;APP.score=Math.max(0,APP.score-80);fp.ripple=1;updateHUD();spawnParts(fp.x,fp.y,'#f43f5e',12);pop(fp.x,fp.y,'−80 RED STEP','var(--r)');}
+function pop(x,y,txt,col){const el=document.createElement('div');el.className='spop';el.style.cssText=`left:${x-30}px;top:${y+54-20}px;color:${col};font-size:18px;text-shadow:0 0 12px ${col};`;el.textContent=txt;document.getElementById('vgame').appendChild(el);setTimeout(()=>el.remove(),860);}
+function updateHUD(){
+  document.getElementById('hSc').textContent=APP.score.toLocaleString();
+  document.getElementById('hHt').textContent=Math.round(APP.hits);
+  document.getElementById('hMs').textContent=Math.round(APP.misses);
+  document.getElementById('hCb').textContent='×'+APP.combo;
+}
+
+function getFB(){
+  if(!APP.poseOk&&APP.serverUp) return 'Stand back — full body must be visible';
+  const exId = APP.currentExercise?.id || 1;
+  if (GAME.feedback) return GAME.feedback;
+  if (exId===1) return 'March in place with upright trunk and steady rhythm';
+  if (exId===2) return 'Transfer weight fully left-right for side stepping';
+  if (exId===3) return 'Keep COM in center ring for static balance training';
+  if (exId===4) return 'Target knee flexion then return to full extension';
+  if (exId===5) return 'Raise both arms above shoulder level with control';
+  if (exId===6) return 'Cross-screen targets train full-body coordination';
+  const t=APP.angles.trunk; if(t&&t>16) return 'Stand straighter — reduce trunk lean';
+  if(APP.combo>4) return '🔥 Great combo! Keep the rhythm!';
+  if(APP.hits>0&&APP.misses===0) return '✅ Perfect session so far!';
+  if(APP.gaitScore>85) return 'Excellent gait symmetry!';
+  return 'Blue = step, Red = avoid!';
+}
+
+// ════════════════════════════════════════════════════════════
+// END GAME
+// ════════════════════════════════════════════════════════════
+function endGame(){
+  APP.running=false;
+  clearInterval(timerIv); cancelAnimationFrame(animId);
+  if(APP.fSendIv){clearInterval(APP.fSendIv);APP.fSendIv=null;}
+  if(APP.ws&&APP.ws.readyState===1){ APP.ws.send(JSON.stringify({type:'summary'})); setTimeout(showResult,250); }
+  else showResult();
+}
+function exitGame(){
+  APP.running=false; clearInterval(timerIv); cancelAnimationFrame(animId);
+  if(APP.fSendIv){clearInterval(APP.fSendIv);APP.fSendIv=null;}
+  go('dashboard');
+}
+
+function showResult(){
+  const roundedHits = Math.round(APP.hits);
+  const roundedMisses = Math.round(APP.misses);
+  const total=roundedHits+roundedMisses;
+  const acc=total>0?Math.round(roundedHits/total*100):0;
+  const dur=Math.round((Date.now()-APP.sessionStart)/1000);
+  const avgGait=APP.gaitBuf.length?Math.round(APP.gaitBuf.reduce((a,b)=>a+b,0)/APP.gaitBuf.length):0;
+  const avgBal =APP.balanceBuf.length?Math.round(APP.balanceBuf.reduce((a,b)=>a+b,0)/APP.balanceBuf.length):0;
+  const avgQl  =APP.qualityBuf.length?Math.round(APP.qualityBuf.reduce((a,b)=>a+b,0)/APP.qualityBuf.length):0;
+  const rom    =APP.lastROM||{};
+
+  document.getElementById('rSc').textContent=APP.score.toLocaleString();
+  document.getElementById('rHt').textContent=roundedHits;
+  document.getElementById('rAc').textContent=acc+'%';
+  const activityCount = APP.stepCount || Math.max(0, roundedHits);
+  document.getElementById('rSt').textContent=activityCount||'—';
+  document.getElementById('rGs').textContent=avgGait||'—';
+  document.getElementById('rBl').textContent=avgBal||'—';
+  document.getElementById('rQl').textContent=avgQl||'—';
+  document.getElementById('rCd').textContent=APP.cadence?Math.round(APP.cadence)+'/min':'—';
+  document.getElementById('rDr').textContent=dur+'s';
+  document.getElementById('rNotes').value='';
+
+  // ROM
+  const setRom=(id,key)=>{const v=rom[key];document.getElementById(id).textContent=v?Math.round(v.range||0)+'°':'—';};
+  setRom('rom_lk','left_knee'); setRom('rom_rk','right_knee');
+  setRom('rom_lh','left_hip');  setRom('rom_rh','right_hip');
+
+  // Improvement vs last session
+  if(APP.currentPatientId){
+    const prev=APP.sessions.filter(s=>s.pid===APP.currentPatientId).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    if(prev.length){
+      const last=prev[prev.length-1];
+      document.getElementById('impSection').style.display='block';
+      setImpBar('iFa','iVa', acc-Math.round(last.accuracy||0),'var(--g)');
+      setImpBar('iFg','iVg', avgGait-Math.round(last.gaitScore||0),'var(--v)');
+      setImpBar('iFb','iVb', avgBal-Math.round(last.balanceScore||0),'var(--a)');
+    } else document.getElementById('impSection').style.display='none';
+  } else document.getElementById('impSection').style.display='none';
+
+  let stars='⭐',sub='Keep practising — consistency is key!';
+  if(acc>=85){stars='🎉🎉🎉';sub='Outstanding control and therapeutic movement quality.';}
+  else if(acc>=70){stars='🌟🌟';sub='Great session! Functional movement pattern is improving.';}
+  else if(acc>=55){stars='⭐⭐';sub='Good effort. Focus on posture and movement precision.';}
+  document.getElementById('rStars').textContent=stars;
+  document.getElementById('rSub').textContent=sub;
+
+  APP._lastRes={acc,dur,avgGait,avgBal,avgQl,rom};
+  openM('mResult');
+}
+
+function setImpBar(fillId,valId,delta,col){
+  const pct=Math.min(100,Math.abs(delta)*2.5);
+  const el=document.getElementById(fillId);
+  el.style.width=pct+'%'; el.style.background=delta>=0?col:'var(--r)';
+  document.getElementById(valId).textContent=(delta>=0?'+':'')+delta+'%';
+  document.getElementById(valId).style.color=delta>=0?col:'var(--r)';
+}
+
+function saveRes(){
+  const r=APP._lastRes||{};
+  const ses={
+    id:Date.now().toString(), pid:APP.currentPatientId,
+    exerciseId:APP.currentExercise?.id,
+    exerciseName:APP.currentExercise?.name||'',
+    bodyMode:APP.currentExercise?.body_mode||'full',
+    score:APP.score, hits:Math.round(APP.hits), misses:Math.round(APP.misses),
+    accuracy:r.acc||0, duration:r.dur||APP.sessionDuration,
+    difficulty:APP.diffLevel,
+    gaitScore:r.avgGait||0, balanceScore:r.avgBal||0,
+    qualityScore:r.avgQl||0,
+    stepCount:APP.stepCount||0, cadence:Math.round(APP.cadence||0),
+    romJson:JSON.stringify(r.rom||{}),
+    notes:document.getElementById('rNotes').value.trim(),
+    date:new Date().toISOString(),
+  };
+  APP.sessions.push(ses); saveS();
+
+  if(APP.serverUp&&ses.pid){
+    fetch(`${API}/api/sessions`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({patient_id:ses.pid,exercise_id:ses.exerciseId,
+        exercise_name:ses.exerciseName,body_mode:ses.bodyMode,
+        score:ses.score,hits:ses.hits,misses:ses.misses,accuracy:ses.accuracy,
+        duration:ses.duration,difficulty:ses.difficulty,
+        gait_score:ses.gaitScore,balance_score:ses.balanceScore,
+        quality_score:ses.qualityScore,step_count:ses.stepCount,
+        avg_step_len:0,cadence:ses.cadence,
+        rom_json:ses.romJson,notes:ses.notes})
+    }).catch(()=>{});
+  }
+
+  closeM('mResult');
+  if(APP.currentPatientId) openDetail(APP.currentPatientId);
+  else go('dashboard');
+}
+
+function discard(){closeM('mResult');go('dashboard');}
+
+// ════════════════════════════════════════════════════════════
+// SETUP
+// ════════════════════════════════════════════════════════════
+async function startCam(){
+  try{
+    APP.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
+    document.getElementById('svid').srcObject=APP.stream;
+    document.getElementById('sovl').style.display='none';
+    document.getElementById('cdot').classList.add('ok');
+    document.getElementById('cst').textContent='LIVE';
+    document.getElementById('cst').style.color='var(--g)';
+  }catch(e){document.getElementById('sovl').innerHTML='<span style="color:var(--r);">⚠ Camera denied</span>';}
+}
+
+async function testSrv(){
+  try{
+    const r=await fetch(`${API}/api/health`,{signal:AbortSignal.timeout(2000)});
+    const d=await r.json();
+    if(d.status==='ok'){
+      APP.serverUp=true;
+      document.getElementById('sdot').classList.add('ok');
+      document.getElementById('slbl').textContent='Python online';
+      alert('✅ Server connected!\nModel: '+d.model+'\nNow switch to MediaPipe mode.');
+    }
+  }catch(e){alert('⚠ Server not running.\nRun: python server.py');}
+}
+
+function setMode(m){
+  APP.mode=m;
+  document.getElementById('mWc').classList.toggle('btn-v',m==='webcam');
+  document.getElementById('mMp').classList.toggle('btn-v',m==='mediapipe');
+  document.getElementById('modePill').classList.toggle('mp',m==='mediapipe');
+  document.getElementById('modeIc').textContent=m==='webcam'?'📷':'🐍';
+  document.getElementById('modeTxt').textContent=m==='webcam'?'Webcam mode':'MediaPipe mode';
+  const modeLabel = document.getElementById('modeLabel');
+  if (modeLabel) modeLabel.textContent=m==='webcam'?'Webcam mode':'MediaPipe mode';
+}
+function toggleMode(){setMode(APP.mode==='webcam'?'mediapipe':'webcam');}
+
+// ════════════════════════════════════════════════════════════
+// SERVER POLL
+// ════════════════════════════════════════════════════════════
+async function pollSrv(){
+  try{
+    const r=await fetch(`${API}/api/health`,{signal:AbortSignal.timeout(1200)});
+    const d=await r.json();
+    if(d.status==='ok'){
+      APP.serverUp=true;
+      document.getElementById('sdot').classList.add('ok');
+      document.getElementById('slbl').textContent='Python online';
+    }
+  }catch(e){
+    APP.serverUp=false;
+    document.getElementById('sdot').classList.remove('ok');
+    document.getElementById('slbl').textContent='Python offline';
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// FULLSCREEN + KEYBOARD
+// ════════════════════════════════════════════════════════════
+function toggleFS(){!document.fullscreenElement?document.documentElement.requestFullscreen():document.exitFullscreen();}
+document.addEventListener('fullscreenchange',()=>{if(APP.running) setupCanvas();});
+document.addEventListener('keydown',e=>{
+  if((e.key==='f'||e.key==='F')&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) toggleFS();
+  if(e.key==='Escape'&&APP.running) exitGame();
+});
+document.getElementById('gameCanvas').addEventListener('mousemove',e=>{
+  const rect=canvas?.getBoundingClientRect();
+  if(rect){APP.rawCx=(e.clientX-rect.left)/W;APP.rawCy=(e.clientY-rect.top)/H;}
+});
+window.addEventListener('resize',()=>{if(APP.running) setupCanvas();});
+
+// ════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ════════════════════════════════════════════════════════════
+function openM(id){document.getElementById(id).classList.add('open');}
+function closeM(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.mbd').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+setInterval(pollSrv,5000); pollSrv();
+refreshDash(); renderPats(); loadExercises(); fillPSel('#rpPat');
+</script>
+</body>
+</html>
